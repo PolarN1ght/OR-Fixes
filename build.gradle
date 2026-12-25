@@ -1,0 +1,53 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+base { archivesName = 'OR-Fixes' }
+layout.buildDirectory = file('build/loom')
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-proc:none')
+}
+processResources {
+    filteringCharset = 'UTF-8'
+    def releaseVersion = project.version
+    inputs.property 'version', releaseVersion
+    filesMatching('fabric.mod.json') {
+        filter { line -> line.replace('${version}', releaseVersion) }
+    }
+}
+jar {
+    from('LICENSE')
+    archiveFileName = "OR-Fixes-${project.version}-fabric-26.3.jar"
+}
+
+// These self-tests have main methods and run on the packaged mod.
+tasks.named('test') { enabled = false }
+['RecipeBookSelfTest', 'IdentitySelfTest', 'finish.FinishSelfTest'].each { testName ->
+    def runCheck = tasks.register(testName.tokenize('.').last().uncapitalize(), JavaExec) {
+        dependsOn tasks.named('jar'), tasks.named('testClasses')
+        classpath = files(sourceSets.test.output, tasks.named('jar'), configurations.compileClasspath)
+        mainClass = "com.orrecipebookfix.${testName}"
+    }
+    tasks.named('check') { dependsOn runCheck }
+}
+
+def playerBundle = tasks.register('playerBundle', Zip) {
+    dependsOn tasks.named('check')
+    from tasks.named('jar')
+    from 'README.md', 'LICENSE'
+    archiveFileName = "OR-Fixes-${project.version}-fabric-26.3.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+}
+tasks.named('build') { dependsOn playerBundle }

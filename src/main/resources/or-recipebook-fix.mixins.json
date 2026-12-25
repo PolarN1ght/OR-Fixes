@@ -1,0 +1,23 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "com.orrecipebookfix.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"plugin": "com.orrecipebookfix.mixin.RecipeBookFixMixinPlugin",
+	"client": [
+		"RecipeCollectionMixin",
+		"StackedItemContentsMixin",
+		"finish.FinishStateAccessor",
+		"finish.FinishLayerAccessor",
+		"finish.FinishFrameMixin",
+		"finish.FinishSubmitMixin",
+		"finish.FinishReloadMixin",
+		"finish.StatueStateMixin",
+		"finish.ItemDisplayMixin",
+		"SkinViewMixin",
+		"SkinCacheMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

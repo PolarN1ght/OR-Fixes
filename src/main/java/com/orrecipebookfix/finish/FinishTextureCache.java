@@ -1,0 +1,504 @@
+package com.orrecipebookfix.finish;
+
+import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.buffers.Std140SizeCalculator;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.UniformType;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.orrecipebookfix.OrRecipeBookFix;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.DynamicGpuDataStorage.DynamicGpuData;
+import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector4f;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * 运行时炫彩图集：把「原贴图 × 炫彩编号」烘焙成一张大图，物品再用它的 UV 去采样。
+ *
+ * 使用独立的着色器和图集命名空间。炫彩公式来自当前服务端资源包。
+ */
+public final class FinishTextureCache {
+	private static final int BAKE_UBO_SIZE =
+		new Std140SizeCalculator().putMat4f().putMat4f().putMat4f().putVec4().putVec4()
+			.putVec4().putVec4().putVec4().putVec4().putVec4().putVec4().get();
+	public static final FinishTextureCache INSTANCE = new FinishTextureCache();
+	private static final long MIN_FRAME_INTERVAL_NS = 16666666L;
+	/** 世界阶段同一槽位多久重烘一次（帧）。约 0.1 秒，兼顾动画与开销。 */
+	private static final int ANIMATED_REFRESH_FRAMES = 6;
+	/**
+	 * 每个炫彩槽位的目标像素边长（不是倍率！）。
+	 * 炫彩贴图尺寸并不统一（16px 的图标到 64px 的装甲贴图都有），按固定倍率烘焙会让大贴图
+	 * 直接把图集撑满、随后逐级降精度到 1 倍，看起来就是糊的。这里改成按尺寸换算倍率。
+	 */
+	private static final int SLOT_TARGET_PX = 320;
+	/** 槽位四周留出的像素边距：线性过滤若采样到相邻像素会发黑/发紫，必须留边。 */
+	private static final int SLOT_PAD = 4;
+	private static final Identifier ATLAS_ID = Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID, "runtime/finish_atlas");
+	private static final int MAX_SLOT_SIZE = 2048;
+	private static final RenderPipeline BAKE_PIPELINE = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+		.withLocation(Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID, "pipeline/finish_bake"))
+		.withVertexShader(Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID, "core/oe_finish_bake"))
+		.withFragmentShader(Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID, "core/oe_finish_bake"))
+		.withBindGroupLayout(BindGroupLayout.builder()
+			.withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
+			.withUniform("OeFinishBakeInfo", UniformType.UNIFORM_BUFFER)
+			.build())
+		.withColorTargetState(ColorTargetState.DEFAULT)
+		.build();
+
+	private static long lastFrameTimeNanos;
+	private static int currentFrame;
+
+	private final Map<ContentKey, AtlasSlot> slots = new HashMap<>();
+	/**
+	 * 烘焙参数存储。
+	 *
+	 * <p>不能用 {@code MappableRingBuffer}：它的 {@code currentBuffer()} 会等 GPU fence，
+	 * 而 26.3 + Iris 下在实体/物品提交期间等 fence 会抛
+	 * "Cannot wait on a fence for the current submit"（Origins Enhanced 1.12.0 就是这样崩的）。
+	 * 1.12.2 官方改成 {@code DynamicGpuDataStorageMapped}，这里直接跟进它的做法。
+	 */
+	private final DynamicGpuDataStorageMapped<BakeInfo> bakeInfoStorage =
+		new DynamicGpuDataStorageMapped<>("OR Fixes finish bake UBO", BAKE_UBO_SIZE, 128, 16);
+	private FinishAtlasTexture atlasTexture;
+	private int atlasWidth;
+	private int atlasHeight;
+	private int cursorX;
+	private int cursorY;
+	private int rowHeight;
+	private int bakeFailures;
+	/** 图集满后先记下，下一帧开头统一清槽重排，避免中途打乱本帧已经发出的 sample。 */
+	private boolean atlasResetPending;
+	private int atlasResets;
+
+	private FinishTextureCache() {
+	}
+
+	public static void beginFrame() {
+		INSTANCE.bakeInfoStorage.endFrame();
+		INSTANCE.resetAtlasIfFull();
+		if (Boolean.TRUE.equals(Minecraft.getInstance().options.enableVsync().get())) {
+			currentFrame++;
+			return;
+		}
+		long now = Util.getNanos();
+		if (now - lastFrameTimeNanos >= MIN_FRAME_INTERVAL_NS) {
+			currentFrame++;
+			lastFrameTimeNanos = now;
+		}
+	}
+
+	private void resetAtlasIfFull() {
+		if (!atlasResetPending) {
+			return;
+		}
+		atlasResetPending = false;
+		slots.clear();
+		FinishRenderHelper.clearRemappedQuads();
+		cursorX = 0;
+		cursorY = 0;
+		rowHeight = 0;
+		if (atlasResets++ < 3) {
+			OrRecipeBookFix.LOGGER.info("[OR-Fixes] 炫彩图集已满，已清槽并从头重烘（{}x{}，第 {} 次）",
+				atlasWidth, atlasHeight, atlasResets);
+		}
+	}
+
+	/**
+	 * 逐面 finish（服务端 finish 16）：每个面使用自己的 UV 子矩形和 faceUV 映射。
+	 * {@code face == null} 时与原来整张精灵烘焙完全一致。
+	 */
+	public AtlasSample resolveAnimated(TextureAtlasSprite sprite, int finishId, FinishFace face) {
+		if (finishId <= 0) {
+			return null;
+		}
+
+		ContentKey key = new ContentKey(sprite.contents().name(), finishId, face);
+		AtlasSlot slot = slots.get(key);
+		if (slot == null) {
+			slot = allocate(key, sprite);
+			if (slot == null) {
+				return null;
+			}
+		}
+		if (!slot.hasContent || currentFrame - slot.lastRenderedFrame >= ANIMATED_REFRESH_FRAMES) {
+			try {
+				renderSlot(slot, sprite, key);
+				slot.lastRenderedFrame = currentFrame;
+				slot.hasContent = true;
+			} catch (RuntimeException | LinkageError t) {
+				slot.attempts++;
+				if (bakeFailures++ < 3) {
+					OrRecipeBookFix.LOGGER.warn("[OR-Fixes] 炫彩烘焙失败（{} 次）：{}", slot.attempts, t.toString());
+				}
+				// 没有内容就不能用这个槽位，交回原版路径（洋红），否则会采到透明变纯黑。
+				return slot.hasContent ? slot.sample : null;
+			}
+		}
+		return slot.hasContent ? slot.sample : null;
+	}
+
+	/**
+	 * 视角相关的逐面槽位（finish 8/11/12/14/15/16，世界透视投影用）。viewPos、法线和
+	 * ModelViewMat 来自当前帧真实的面几何；相机或物体一移动，view 就会变，槽位重新烘焙，
+	 * 高光/反射才会跟着视角走。
+	 *
+	 * <p>同一帧里同一个槽位只烘一次：不同实例若共享同一贴图/面，会使用本帧第一个提交实例的
+	 * 视角；相同视角则按原有动画间隔（{@link #ANIMATED_REFRESH_FRAMES}）重烘。这是有意的取舍，
+	 * 避免每帧多次写入同一槽位，也避免为每个实例另开槽位把图集迅速撑满。
+	 */
+	public AtlasSample resolveView(TextureAtlasSprite sprite, int finishId, FinishFace face,
+			FinishView view) {
+		if (finishId <= 0 || face == null || view == null) {
+			return null;
+		}
+
+		ContentKey key = new ContentKey(sprite.contents().name(), finishId, face, true);
+		AtlasSlot slot = slots.get(key);
+		if (slot == null) {
+			slot = allocate(key, sprite);
+			if (slot == null) {
+				return null;
+			}
+		}
+		boolean sameView = view.equals(slot.lastView);
+		if (slot.hasContent && (slot.lastViewFrame == currentFrame
+				|| (sameView && currentFrame - slot.lastRenderedFrame < ANIMATED_REFRESH_FRAMES))) {
+			return slot.sample;
+		}
+		try {
+			renderSlot(slot, sprite, key, view);
+			slot.lastView = view;
+			slot.lastViewFrame = currentFrame;
+			slot.lastRenderedFrame = currentFrame;
+			slot.hasContent = true;
+		} catch (RuntimeException | LinkageError t) {
+			slot.attempts++;
+			if (bakeFailures++ < 3) {
+				OrRecipeBookFix.LOGGER.warn("[OR-Fixes] 炫彩视角烘焙失败（{} 次）：{}", slot.attempts, t.toString());
+			}
+			return slot.hasContent ? slot.sample : null;
+		}
+		return slot.hasContent ? slot.sample : null;
+	}
+
+	private AtlasSlot allocate(ContentKey key, TextureAtlasSprite sprite) {
+		ensureAtlasAllocated();
+		if (atlasResetPending) {
+			return null;
+		}
+		int spriteMax = Math.max(1, Math.max(sprite.contents().width(), sprite.contents().height()));
+		// 由目标像素尺寸换算倍率：小贴图放大、大贴图不放大到离谱。
+		float desiredScale = Math.max(1.0F, Math.min(64.0F, (float) SLOT_TARGET_PX / spriteMax));
+		// 图集放不下时逐级降精度，宁可糊一点也不整格消失。
+		for (float scale = desiredScale; scale >= 1.0F; scale *= 0.5F) {
+			AtlasSlot slot = tryAllocate(key, sprite, scale);
+			if (slot != null) {
+				return slot;
+			}
+		}
+		if (!slots.isEmpty()) {
+			atlasResetPending = true;
+		}
+		if (bakeFailures++ < 3) {
+			OrRecipeBookFix.LOGGER.warn("炫彩图集已满，放不下 {}（图集 {}x{}）", key.spriteId(), atlasWidth,
+				atlasHeight);
+		}
+		return null;
+	}
+
+	private AtlasSlot tryAllocate(ContentKey key, TextureAtlasSprite sprite, float scale) {
+		FinishFace face = key.face();
+		int sourceWidth = sprite.contents().width();
+		int sourceHeight = sprite.contents().height();
+		int contentWidth;
+		int contentHeight;
+		if (face == null) {
+			contentWidth = computeSlotDimension(sourceWidth, scale, atlasWidth);
+			contentHeight = computeSlotDimension(sourceHeight, scale, atlasHeight);
+		} else {
+			// 逐面槽位只覆盖该面的精灵局部 UV 矩形；尺寸按同样的倍率换算。
+			int faceWidth = Math.max(1, Mth.ceil(face.uSpan() * sourceWidth));
+			int faceHeight = Math.max(1, Mth.ceil(face.vSpan() * sourceHeight));
+			contentWidth = computeSlotDimension(faceWidth, scale, atlasWidth);
+			contentHeight = computeSlotDimension(faceHeight, scale, atlasHeight);
+		}
+		int width = contentWidth + SLOT_PAD * 2;
+		int height = contentHeight + SLOT_PAD * 2;
+		if (width > atlasWidth || height > atlasHeight) {
+			return null;
+		}
+		if (cursorX + width > atlasWidth) {
+			cursorX = 0;
+			cursorY += rowHeight;
+			rowHeight = 0;
+		}
+		if (cursorY + height > atlasHeight) {
+			return null;
+		}
+		// 烘焙内容铺满整个槽位，所以采样也必须覆盖整个槽位；
+		// 以前 UV 内缩 4px 采到的只是拉伸图案的一部分（GUI 里表现为横条）。
+		// 槽位自身的留边（SLOT_PAD）在这里充当相邻槽位之间的缓冲。
+		AtlasSample sample = new AtlasSample(ATLAS_ID,
+			(float) cursorX / atlasWidth, (float) cursorY / atlasHeight,
+			(float) (cursorX + width) / atlasWidth, (float) (cursorY + height) / atlasHeight);
+		AtlasSlot slot = new AtlasSlot(cursorX, cursorY, width, height, sample);
+		cursorX += width;
+		rowHeight = Math.max(rowHeight, height);
+		slots.put(key, slot);
+		return slot;
+	}
+
+	private void ensureAtlasAllocated() {
+		Minecraft minecraft = Minecraft.getInstance();
+		int requested = computeAtlasSize();
+		if (atlasTexture != null && atlasWidth >= requested && atlasHeight >= requested) {
+			return;
+		}
+		minecraft.getTextureManager().release(ATLAS_ID);
+		atlasTexture = new FinishAtlasTexture(requested, requested);
+		minecraft.getTextureManager().register(ATLAS_ID, atlasTexture);
+		atlasWidth = requested;
+		atlasHeight = requested;
+		cursorX = 0;
+		cursorY = 0;
+		rowHeight = 0;
+		slots.clear();
+		FinishRenderHelper.clearRemappedQuads();
+		atlasResetPending = false;
+	}
+
+	public void clear() {
+		if (atlasTexture != null) Minecraft.getInstance().getTextureManager().release(ATLAS_ID);
+		slots.clear();
+		FinishRenderHelper.clearRemappedQuads();
+		bakeFailures = 0;
+		atlasTexture = null;
+		atlasWidth = 0;
+		atlasHeight = 0;
+		cursorX = 0;
+		cursorY = 0;
+		rowHeight = 0;
+		atlasResetPending = false;
+	}
+
+	private void renderSlot(AtlasSlot slot, TextureAtlasSprite sprite, ContentKey key) {
+		renderSlot(slot, sprite, key, null);
+	}
+
+	private void renderSlot(AtlasSlot slot, TextureAtlasSprite sprite, ContentKey key,
+			FinishView view) {
+		if (atlasTexture == null) {
+			return;
+		}
+		Minecraft minecraft = Minecraft.getInstance();
+		AbstractTexture source = minecraft.getTextureManager().getTexture(sprite.atlasLocation());
+		// 与资源包原路径一致：Sampler0 = 方块图集，UV = 精灵在图集里的绝对范围。
+		// 这样 finishGet 里 textureSize(Sampler0) 与那些 "+vec2(0.,288.)" 偏移都能对上。
+		float spriteURange = sprite.getU1() - sprite.getU0();
+		float spriteVRange = sprite.getV1() - sprite.getV0();
+		FinishFace face = key.face();
+		if (face == null) {
+			drawQuad(atlasTexture.getTextureView(), atlasWidth, atlasHeight, slot.x, slot.y,
+				slot.width, slot.height, source.getTextureView(), nearestSampler(),
+				spriteURange, spriteVRange, sprite.getU0(), sprite.getV0(), key.finishId(),
+				null, view);
+		} else {
+			// 逐面槽位：源 UV 只取该面的子矩形，faceUV 用该面的顶点映射。
+			drawQuad(atlasTexture.getTextureView(), atlasWidth, atlasHeight, slot.x, slot.y,
+				slot.width, slot.height, source.getTextureView(), nearestSampler(),
+				face.uSpan() * spriteURange, face.vSpan() * spriteVRange,
+				sprite.getU0() + face.u0() * spriteURange,
+				sprite.getV0() + face.v0() * spriteVRange, key.finishId(), face, view);
+		}
+	}
+
+	/**
+	 * 烘焙时采样源图集用最近邻。
+	 *
+	 * <p>小贴图（例如 64×64 的宝箱）会被放大若干倍写进炫彩图集，源采样若用 LINEAR，
+	 * 放大这一步就把像素细节插值糊掉了——光影关闭时直接用原生贴图，所以只在开光影时「变糊」。
+	 * 采样器由 SamplerCache 复用，每次烘焙取一次即可（烘焙只在首次见到某个精灵+炫彩时发生）。
+	 */
+	private static GpuSampler nearestSampler() {
+		return RenderSystem.getSamplerCache().getSampler(AddressMode.CLAMP_TO_EDGE,
+			AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false);
+	}
+
+	private void drawQuad(GpuTextureView target, int targetWidth, int targetHeight, int x, int y,
+			int quadWidth, int quadHeight, GpuTextureView sourceView, GpuSampler sourceSampler,
+			float uScale, float vScale, float uOffset, float vOffset, float finishId,
+			FinishFace face, FinishView view) {
+		Minecraft minecraft = Minecraft.getInstance();
+		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+		Camera camera = minecraft.gameRenderer.mainCamera();
+		Matrix4f projection = new Matrix4f().ortho2D(0.0F, targetWidth, 0.0F, targetHeight);
+		Matrix4f spriteMatrix = new Matrix4f()
+			.translation(x, y, 0.0F)
+			.scale(quadWidth, quadHeight, 1.0F);
+		Matrix4f modelView = new Matrix4f();
+		if (view != null) {
+			// 视角路径下 fsh 的 normalDir 会读 ModelViewMat；它必须是本帧物品提交时的真实矩阵。
+			modelView.set(RenderSystem.getModelViewMatrixCopy());
+		} else if (camera.isInitialized()) {
+			modelView.rotation(camera.rotation().conjugate(new Quaternionf()));
+		}
+		float faceM00 = 1.0F;
+		float faceM01 = 0.0F;
+		float faceT0 = 0.0F;
+		float faceM10 = 0.0F;
+		float faceM11 = 1.0F;
+		float faceT1 = 0.0F;
+		float patchU0 = 0.0F;
+		float patchV0 = 0.0F;
+		float patchUSpan = 1.0F;
+		float patchVSpan = 1.0F;
+		if (face != null) {
+			faceM00 = face.m00();
+			faceM01 = face.m01();
+			faceT0 = face.t0();
+			faceM10 = face.m10();
+			faceM11 = face.m11();
+			faceT1 = face.t1();
+			patchU0 = face.u0();
+			patchV0 = face.v0();
+			patchUSpan = face.uSpan();
+			patchVSpan = face.vSpan();
+		}
+		GpuBufferSlice bakeInfo = bakeInfoStorage.writeData(new BakeInfo(projection, spriteMatrix,
+			modelView, uScale, vScale, uOffset, vOffset, finishId,
+			faceM00, faceM01, faceT0, faceM10, faceM11, faceT1,
+			patchU0, patchV0, patchUSpan, patchVSpan, view));
+		try (RenderPass pass = encoder.createRenderPass(() -> "OR Fixes finish render", target,
+			Optional.empty())) {
+			pass.setPipeline(RenderSystem.getCompiledPipeline(BAKE_PIPELINE));
+			RenderSystem.bindDefaultUniforms(pass);
+			pass.setUniform("Sampler0", sourceView, sourceSampler);
+			pass.setUniform("OeFinishBakeInfo", bakeInfo);
+			pass.draw(6, 1, 0, 0);
+		}
+	}
+
+	/**
+	 * 与着色器里的 OeFinishBakeInfo 布局一一对应（std140：3 个 mat4 + 8 个 vec4）。
+	 * FinishParams.yzw 复用为视角槽位的投影后 normal；非视角槽位写回旧值 (0,0,1)。
+	 */
+	private record BakeInfo(Matrix4f projection, Matrix4f spriteTransform, Matrix4f modelView,
+			float uScale, float vScale, float uOffset, float vOffset, float finishId,
+			float faceM00, float faceM01, float faceT0, float faceM10, float faceM11, float faceT1,
+			float patchU0, float patchV0, float patchUSpan, float patchVSpan, FinishView view)
+			implements DynamicGpuData {
+		@Override
+		public void write(java.nio.ByteBuffer buffer) {
+			Std140Builder.intoBuffer(buffer)
+				.putMat4f(projection)
+				.putMat4f(spriteTransform)
+				.putMat4f(modelView)
+				.putVec4(uScale, vScale, uOffset, vOffset)
+				.putVec4(finishId,
+					view == null ? 0.0F : view.nx(),
+					view == null ? 0.0F : view.ny(),
+					view == null ? 1.0F : view.nz())
+				.putVec4(faceM00, faceM01, faceT0, 0.0F)
+				.putVec4(faceM10, faceM11, faceT1, 0.0F)
+				.putVec4(patchU0, patchV0, patchUSpan, patchVSpan)
+				.putVec4(view == null ? 0.0F : view.ox(), view == null ? 0.0F : view.oy(),
+					view == null ? 0.0F : view.oz(), view == null ? 0.0F : 1.0F)
+				.putVec4(view == null ? 0.0F : view.ux(), view == null ? 0.0F : view.uy(),
+					view == null ? 0.0F : view.uz(), 0.0F)
+				.putVec4(view == null ? 0.0F : view.vx(), view == null ? 0.0F : view.vy(),
+					view == null ? 0.0F : view.vz(), 0.0F);
+		}
+	}
+
+	private int computeAtlasSize() {
+		Minecraft minecraft = Minecraft.getInstance();
+		int windowSide = Math.max(minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight());
+		int desired = Mth.smallestEncompassingPowerOfTwo(windowSide * 2);
+		// 每个槽位约 320px，8192 的图集能放 25x25 ≈ 625 个，够服务器现有炫彩数量。
+		// 9.1.6 起视角 finish 要每面独立槽位，4096（~144 槽）在长时间游玩/翻看外观时会被用满；
+		// 4K 窗口下 desired 本来就是 8192，之前的上限误把它压回 4096。
+		int cap = Math.min(8192, RenderSystem.getDevice().getDeviceInfo().limits().maxTextureSize());
+		return Mth.clamp(desired, 2048, cap);
+	}
+
+	private int computeSlotDimension(int spriteDimension, float scale, int atlasDimension) {
+		int scaled = Mth.ceil(Math.max(1, spriteDimension) * scale);
+		return Mth.clamp(scaled, 1, Math.min(MAX_SLOT_SIZE, atlasDimension));
+	}
+
+	public record AtlasSample(Identifier texture, float u0, float v0, float u1, float v1) {
+	}
+
+	private static final class AtlasSlot {
+		private final int x;
+		private final int y;
+		private final int width;
+		private final int height;
+		private final AtlasSample sample;
+		private int lastRenderedFrame = Integer.MIN_VALUE;
+		/** 视角相关槽位上一次烘焙所用的 viewPos/法线映射；静态槽位为 null。 */
+		private FinishView lastView;
+		private int lastViewFrame = Integer.MIN_VALUE;
+		/** 只有烘焙成功过的槽位才可以交给渲染使用，否则会采到透明（纯黑）。 */
+		private boolean hasContent;
+		private int attempts;
+
+		private AtlasSlot(int x, int y, int width, int height, AtlasSample sample) {
+			this.x = x;
+			this.y = y;
+			this.width = width;
+			this.height = height;
+			this.sample = sample;
+		}
+	}
+
+	/**
+	 * 槽位键。{@code face == null} 是整张精灵静态烘焙；非空是逐面槽位（世界透视的
+	 * finish 8/11/12/14/15/16，以及 finish 16 的静态兜底），键里带该面的 UV 子矩形与 faceUV
+	 * 映射，保证不同面不会互相覆盖。
+	 * {@code viewDependent} 为 true 的是 finish 8/11/12/14/15/16 的视角相关槽位（来自真实面几何），
+	 * 与静态槽位分开，避免 GUI/正交用到的静态结果覆盖世界里的视角结果。
+	 */
+	private record ContentKey(Identifier spriteId, int finishId, FinishFace face, boolean viewDependent) {
+		ContentKey(Identifier spriteId, int finishId, FinishFace face) {
+			this(spriteId, finishId, face, false);
+		}
+	}
+
+	private static final class FinishAtlasTexture extends AbstractTexture {
+		private FinishAtlasTexture(int width, int height) {
+			this.texture = RenderSystem.getDevice().createTexture("OR Fixes finish atlas", 15, GpuFormat.RGBA8_UNORM,
+				width, height, 1, 1);
+			this.textureView = RenderSystem.getDevice().createTextureView(this.texture);
+			// 放大用 NEAREST：烘焙时贴图会被放大若干倍写进图集，LINEAR 放大再把像素细节抹平，
+			// 表现就是「开光影后箱子/家具比原版糊」。缩小仍用 LINEAR + mipmap，远处不会闪。
+			this.sampler = RenderSystem.getSamplerCache().getSampler(
+				AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR,
+				FilterMode.NEAREST, true);
+			RenderSystem.getDevice().createCommandEncoder().clearColorTexture(this.texture, new Vector4f());
+		}
+	}
+}
