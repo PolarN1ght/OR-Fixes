@@ -5,6 +5,10 @@
 	"compatibilityLevel": "JAVA_25",
 	"plugin": "com.orrecipebookfix.mixin.RecipeBookFixMixinPlugin",
 	"client": [
+		"InventoryDragMixin",
+		"PickupSyncMixin",
+		"HorseModelMixin",
+		"PegasusTackMixin",
 		"RecipeCollectionMixin",
 		"StackedItemContentsMixin",
 		"finish.FinishStateAccessor",

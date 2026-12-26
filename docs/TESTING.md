@@ -1,6 +1,65 @@
 # 验证记录 · Test notes
 
-## 1.1.0 · Minecraft 26.3
+## 1.2.0 · Minecraft 26.3 · 2026-12-27
+
+**实服验证**　在 Origin Realms 同装 Origins Enhanced 1.12.3。先验证同屏炫彩和冰霜天马马具，再用 1.2.0-dev.2 复测钻石矛连续拿放，确认原格残影已消失。正式 JAR 与这次实测的 JAR 逐项比对，60 个 class 及所有运行资源一致。只有 `fabric.mod.json` 的版本号和中英文说明变更。
+
+**正式包检查**　JDK 25、Fabric Loader 0.20.1。Gradle 构建运行四组自动检查，配方书 6,009 项、物品身份与地址 15 项、炫彩 74 项、马匹模型与几何 14 项，合计 6,112 项。核对 15 个 Mixin、JAR 和 ZIP 的 CRC、内嵌 JAR 及 SHA-256。测试驱动、诊断文件、第三方模组和资源包均不随模组分发。
+
+**联测**　OE 1.12.3、Iris 1.12.3、Sodium 0.9.4。使用正式包分别按操作顺序和记录的毫秒间隔回放，477 项检查通过。13 组晚到确认和 2 组边界时序均无重复绘制，11 组正常操作保持正常。Vulkan 加 Complementary Unbound r5.7.1 的 18 组同屏炫彩对照通过。OpenGL 与 BSL 的已知限制见下文。
+
+**English**　Live testing alongside Origins Enhanced confirmed the finish and tack changes, then the rapid pickup fix on 1.2.0-dev.2. All 60 classes and runtime resources match the release, with only the version and description changed in `fabric.mod.json`. The release passed 6,112 build checks, 477 inventory replay checks and 18 Vulkan finish comparisons using Complementary Unbound r5.7.1.
+
+## 1.2.0-dev.2 · 2026-12-27 · 连续拿放原格残影
+
+**实服取样**　在独立实例中同装 OE 1.12.3 和 1.2.0-dev.1。同屏炫彩和冰霜天马已正常，快速拿起钻石矛时原格仍偶尔短暂显示。下方样本仅保留匿名的操作顺序、格号和间隔。26 次放下后同格拿回中，13 次拿起后才收到放下的槽位确认，原格回填至全量清空相隔 110～219 毫秒。11 次先收到并处理了确认。另外 2 次收发只差 1 毫秒，拿起包仍带旧状态号，单列边界样本。点击均走 PICKUP，部分附带 PICKUP_ALL。
+
+**处理**　沿用背包主格、快捷栏、三行和六行箱子及潜影盒两侧的限制。仅跟踪左键整组放入空格后 350 毫秒内在原格取回的操作。服务器单格回包照常应用，只有同一界面、槽位、下一状态号、物品、数量、组件和光标都匹配时才暂时跳过该格图标，最迟在拿起 350 毫秒后恢复。光标、玩家背包、后续槽位或整窗同步都会解除遮挡。服务器仍决定实际物品，未拦截回包或添加点击。资源包、延迟或手势改变可能导致放弃处理。单次相同内容的拒绝若没有任何后续确认，图标最多延后到上述时限显示。
+
+**离线回放**　[测试代码](../tests/pickup-replay/Replay.java)读取[匿名操作时序](../tests/pickup-replay/timing.txt)，用真实 Fabric 和 26.3 界面、点击、包处理与格子绘制方法，模拟连接、玩家和绘图输出。旧包重复图标为 13/13，边界 2/2。新版按顺序和原时间间隔回放均为 0/13、0/2，11 次正常对照通过。最终同装 OE、Iris 1.12.3、Sodium 0.9.4 共 477 项检查通过，覆盖服务器拒绝、同类不同组件、改数量、同物两件、状态号回绕、超时、换窗和菜单排除。单装、OR+ 10.3.0-dev.5 同装自动让位、原拖放回放、槽位锁、马具 22,440 项、Vulkan + Complementary Unbound r5.7.1 的 18 组炫彩图集对照及 Gradle 自测均通过。装包前核对同一 JAR 的 SHA-256。后续实服复测已确认该残影消失。
+
+**复测**　使用本地 JDK 25、26.3 Fabric 运行库和测试依赖目录（Mockito Core 5.20.0、Byte Buddy 与 Agent 1.17.7、Objenesis 3.3）。设置下文的 ORFIX_INSTANCE 后运行 `python tests/pickup-replay/run.py pickup1 <测试依赖目录> --timed`。用 `--mod <jar>` 逐个附加本地客户端模组。用 `--old --subject <旧包>` 检验旧版。每次选用新目录名。测试代码与诊断文件不打入 Mod。
+
+**English**　Rapidly picking a stack back up before the placement was acknowledged could briefly draw the item twice. The new code observes completed updates and only skips the matching slot icon for up to 350 ms from pickup. All server corrections still apply. Offline replay with OE, Iris and Sodium passed 477 checks. Live verification confirmed that the duplicate icon no longer appeared.
+
+## 1.2.0-dev.1 · 2026-12-27 · 本地测试，未发布
+
+此轮在隔离目录测试同屏炫彩、单格拖放及冰霜天马马具，保留原模组 ID 和与 OR+ 同装时自动停用的行为。
+
+**构建**　JDK 25、Minecraft 26.3、Fabric Loader 0.20.1。Gradle 的 check 执行四个 Java 程序，普通 JUnit 任务按项目设置跳过。配方书 6,009 项、物品身份与服务器地址 15 项、炫彩 74 项、马匹模型和几何 14 项，共 6,112 项通过。核对 JAR 和 ZIP 的 CRC、包内 JAR、说明、14 个 Mixin 及依赖。没有打入探针、用户资源、第三方模组或 OR+ 类。
+
+**对照结果**　以已发布的 1.1.0 及本地 1.2.0-dev.1 两个 JAR 分别回放。数字为出现异常的组数。
+
+| 检查 | 1.1.0 | 1.2.0-dev.1 |
+|---|---:|---:|
+| 同屏炫彩，Vulkan 和 BSL | 10 / 18 | 0 / 18 |
+| 背包单格拖放，重放既有点击和光标确认 | 5 / 16 | 0 / 16 |
+| 箱子及潜影盒，模拟菜单同步 | 20 / 40 | 0 / 40 |
+
+- **炫彩**　比较铬质、宝箱、虹彩、雪花、肥皂泡和气泡在平移、旋转和相机方向变化时的 GPU 图集。两种提交顺序都与各自单独绘制的结果比较，任一颜色或透明度通道差值超过 3 计为差异。60 帧内 1,800 次重复取样命中，同一场景保持 34 个槽位。填满图集后下一帧重新分配正常。
+- **OE 兼容**　使用 Origins Enhanced 1.12.3+mc26.3。旧的 Mixin 类优先级仍让 OE 先收到请求，现将炫彩注入顺序设为 900。仅在测试驱动内统计 OE 绘制入口的调用次数。重载前后，已接管的三种样本每次向 OE 提交 0 次，两个普通样本各 1 次，每件物品最终只绘制一次。光影关闭时五个样本均正常传递。未模拟服务器握手。
+- **拖放**　Fabric Knot 加载真实菜单与点击处理，模拟玩家、回包和锁定策略。分别在 REI 26.3.824、ItemLocks 1.3.15 同装及再加 OE 两种环境下，额外通过 1,728 个容器和 432 个背包组合。覆盖槽位锁拒绝、服务器纠正、多格分摊、切换界面、菜单按钮、其他服务器、装备及副手。
+- **马具**　分别单装及加 OE，使用本机资源包的烟火之星模型树、马具模型和既有马匹部件记录，离线模拟姿态。两组各 22,440 项断言通过。覆盖原色、16 种炫彩的两种发光标记、头身相对转动、缰绳、普通马、预览、不同载具、零件隐藏、顺序变化和资源重载。取样包含真实模型和位置，骑乘及角度为模拟，未进行实服目测。
+
+**隔离客户端**　使用同一成品，以下组合通过。除最后一行外，使用光影时为 Iris 1.12.3、Sodium 0.9.4。
+
+| 环境 | 验证内容 |
+|---|---|
+| OpenGL，无 Iris，单装及另加 OE | 拖放和马具注入可用，光影绘制不接管 |
+| Vulkan，OR+ 10.3.0 | 合集停用，新增三项均不接管 |
+| Vulkan，OE，关闭光影 | 普通绘制和 OE 传递 |
+| OpenGL，Complementary Unbound r5.7.1，缺少服包 | 维持原绘制 |
+| Vulkan 与 OpenGL，OE，Complementary Unbound r5.7.1 | 资源重载、OE 调用次数、雕像、头像、罐壁、炫彩像素和压力测试 |
+| Vulkan，BSL v8.2.09p2 | 资源重载、炫彩像素和压力测试 |
+| OpenGL，BSL v8.2.09p2，Iris 1.11.7、Sodium 0.9.2 | 炫彩像素和压力测试 |
+
+**未通过的组合**　OpenGL、BSL v8.2.09p2、Iris 1.12.3、Sodium 0.9.4 在本机 AMD RX 7900 XTX 环境下编译阴影顶点着色器时出现 max 函数重载歧义，Iris 退回原版渲染。1.1.0 和 1.2.0-dev.1 均可复现。未改动第三方着色器。此前 1.1.0 的 dist-gl 日志实际使用 Iris 1.11.7 和 Sodium 0.9.2，不能据旧记录推断新组合兼容。
+
+**实服复测方法**　使用独立测试实例加入起源，与 OE 同装时确认同屏两件相同炫彩的反射和白边。左右键单格拖放并测试锁槽、商店和多格分摊。切换光影，观察原色和炫彩天马转头、骑乘、两马交错和资源重载后的笼头、马鞍及缰绳。
+
+**English**　This local build passed 6,112 checks. The offline GPU comparison found 0 of 18 cases with mismatched views, down from 10 in 1.1.0. The isolated client verified OE submission order, fallback and reload. Simulated inventory and container replays found no duplicate cursors. Pegasus poses were simulated using local models. Live results from the follow-up build appear above. On the test machine BSL v8.2.09p2 failed to compile a shadow shader under OpenGL with Iris 1.12.3 and Sodium 0.9.4 on both mod versions. The same shader passed on Vulkan. Complementary Unbound r5.7.1 passed on both backends with OE.
+
+## 1.1.0 · Minecraft 26.3 · 历史记录
 
 运行 `./gradlew build` 或 Windows 下的 `.\gradlew.bat build`。构建在打包后的 JAR 上运行三组 Java 检查，无需安装 OR+ 或服务器资源包。Gradle 默认的 JUnit 任务已停用，以下三个任务直接挂在 `check` 下。
 
@@ -32,11 +91,11 @@ All seven cases below passed with the release JAR, Fabric Loader 0.20.1, JDK 25 
 
 The client loads a real shader pipeline. Synthetic inputs exercise 16 animated finishes, 6 view-dependent finishes, 174 statue part and palette combinations, and matching and mismatched textures for three containers. Portrait tests cover valid, pending and released textures. These checks inspect rendering calls and cache behavior. Actual server scenes still need visual inspection.
 
-### 可选的本地复测 · Optional local smoke tests
+## 可选的本地复测 · Optional local smoke tests
 
-`build.py` 是离线编译备选方案。测试脚本也用它读取本机已有的游戏运行库。需要 Python 3.10+、JDK 25 和一个已安装、含完整游戏 JAR 和依赖清单的 26.3 Fabric 实例。以下命令适用于 Windows。修改实例名和路径来匹配本机文件。每次测试使用新的用例名，结果写在 `build/verify-1.1.0/`。
+`build.py` 是离线编译备选方案。测试脚本也用它读取本机已有的游戏运行库。需要 Python 3.10+、JDK 25 和一个已安装、含完整游戏 JAR 和依赖清单的 26.3 Fabric 实例。以下命令适用于 Windows。修改实例名和路径来匹配本机文件。每次测试使用新的用例名，结果写在 `build/verify-1.2.0/`。
 
-`build.py` is an alternative offline build. The smoke harness uses it to locate existing game libraries. Supply Python 3.10+, a JDK 25 and a local Fabric 26.3 installation with a complete game JAR and library manifest. Adapt these Windows examples to your installation. Use a fresh case name each time. Results go under `build/verify-1.1.0/`.
+`build.py` is an alternative offline build. The smoke harness uses it to locate existing game libraries. Supply Python 3.10+, a JDK 25 and a local Fabric 26.3 installation with a complete game JAR and library manifest. Adapt these Windows examples to your installation. Use a fresh case name each time. Results go under `build/verify-1.2.0/`.
 
 ```powershell
 $env:ORFIX_MC_HOME = "$env:APPDATA\.minecraft"
@@ -46,12 +105,18 @@ $env:JAVA_TOOL_OPTIONS = "-XX:ActiveProcessorCount=2 -XX:+UseSerialGC -Dmax.bg.t
 $env:ALSOFT_DRIVERS = "null"
 .\gradlew.bat build
 python tests/finish-smoke/run.py basic gl bare
+# Directory with Mockito, Byte Buddy, its agent and Objenesis
+python tests/pickup-replay/run.py pickup1 "C:\path\to\test-libs" --timed
 ```
 
-光影用例会从模板的 `mods` 和 `shaderpacks` 读取相应文件。需加载服务器材质的用例还需将 `ORFIX_SERVER_PACK` 指向本机的服务器资源包。探针只提取测试所需的着色器文件。可设置 `ORFIX_TEST_OE` 和 `ORFIX_TEST_PLUS` 指向各自的 JAR。使用 OR+ 时模板还需有 Fabric API 和 Mod Menu。测试文件、游戏资源和第三方模组不会打进发布包。
+光影用例会从模板的 `mods` 和 `shaderpacks` 读取相应文件。需加载服务器材质的用例还需将 `ORFIX_SERVER_PACK` 指向本机的服务器资源包。探针提取测试所需的着色器文件，views 用例还会提取少量样本贴图。可设置 `ORFIX_TEST_OE` 和 `ORFIX_TEST_PLUS` 指向各自的 JAR。使用 OR+ 时模板还需有 Fabric API 和 Mod Menu。测试文件、游戏资源和第三方模组不会打进发布包。
 
-Shader cases read the matching mods and shader pack from the template’s `mods` and `shaderpacks` directories. For cases requiring OR shader resources, point `ORFIX_SERVER_PACK` at your local server pack. The harness extracts the necessary shader includes for testing. Use `ORFIX_TEST_OE` and `ORFIX_TEST_PLUS` for their respective JARs. The OR+ case also needs Fabric API and Mod Menu in the template. Test fixtures, game resources and third-party mods stay out of the release.
+Shader cases read the matching mods and shader pack from the template’s `mods` and `shaderpacks` directories. For cases requiring OR shader resources, point `ORFIX_SERVER_PACK` at your local server pack. The harness uses shader includes and, for views, a small selection of test textures. Use `ORFIX_TEST_OE` and `ORFIX_TEST_PLUS` for their respective JARs. The OR+ case also needs Fabric API and Mod Menu in the template. Test fixtures, game resources and third-party mods stay out of the release.
 
 ```powershell
 python tests/finish-smoke/run.py reload1 vk reload BSL_v8.2.09p2.zip
+python tests/finish-smoke/run.py pixels1 vk views BSL_v8.2.09p2.zip
+# Set ORFIX_TEST_OE to the local OE JAR for the next two cases.
+python tests/finish-smoke/run.py withOE1 gl reload ComplementaryUnbound_r5.7.1.zip
+python tests/finish-smoke/run.py withOE2 gl views ComplementaryUnbound_r5.7.1.zip
 ```

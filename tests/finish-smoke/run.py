@@ -12,7 +12,7 @@ jar=Path(os.getenv("ORFIX_TEST_JAR", ROOT/"build/loom/libs"/f"OR-Fixes-{build.ve
 if not jar.is_file():
     sys.exit("Run Gradle build first or set ORFIX_TEST_JAR to the mod JAR.")
 case, backend, mode, *args=sys.argv[1:]
-assert backend in ('vk','gl') and mode in ('active','reload','off','nopack','bare','plus')
+assert backend in ('vk','gl') and mode in ('active','reload','off','nopack','bare','plus','views')
 template=Path(os.getenv("ORFIX_TEST_TEMPLATE",build.VERSION_DIR))
 game=work/case
 if game.resolve().parent != work.resolve() or game.exists() or case in ("fixture", "probe-classes"):
@@ -22,16 +22,16 @@ for d in (mods,game/'config',game/'resourcepacks',game/'shaderpacks'):
     d.mkdir(exist_ok=True,parents=True)
 cp=build.classpath()
 cp=list(dict.fromkeys([str(Path(p)) for p in cp if 'fabric-loader' not in p or 'libraries' in p]))
-classes=work/'probe-classes'
+classes=game/'probe-classes'
 classes.mkdir(parents=True,exist_ok=True)
 subprocess.run([build.JAVAC,'-encoding','UTF-8','-proc:none','-d',str(classes),'-cp',os.pathsep.join([str(jar)]+cp),
-                str(here/'FinishProbe.java'),str(here/'FinishProbeMixin.java'),
+                str(here/'OeProbeMixin.java'),str(here/'FinishProbe.java'),str(here/'ViewProbe.java'),str(here/'FinishProbeMixin.java'),
                 str(ROOT/'tests/smoke-driver/src/main/java/com/orrecipebookfix/smoke/mixin/WindowHiddenMixin.java')],check=True)
 with zipfile.ZipFile(mods/'probe.jar','w') as z:
     for p in classes.rglob('*.class'):
         z.write(p,p.relative_to(classes).as_posix())
     z.writestr('fabric.mod.json',json.dumps(dict(schemaVersion=1,id='orfix_probe',version='1.0.0',environment='client',mixins=['orfix-probe.mixins.json'])))
-    z.writestr('orfix-probe.mixins.json',json.dumps(dict(required=True,package='com.orrecipebookfix.smoke.mixin',compatibilityLevel='JAVA_25',client=['FinishProbeMixin','WindowHiddenMixin'],injectors={'defaultRequire':1})))
+    z.writestr('orfix-probe.mixins.json',json.dumps(dict(required=True,package='com.orrecipebookfix.smoke.mixin',compatibilityLevel='JAVA_25',client=['FinishProbeMixin','WindowHiddenMixin']+(['OeProbeMixin'] if os.environ.get('ORFIX_TEST_OE') else []),injectors={'defaultRequire':1})))
 shutil.copyfile(jar,mods/'orfix.jar')
 if mode!='bare':
     for pattern in ('*iris-fabric*.jar','*sodium-fabric*.jar'):
@@ -42,18 +42,21 @@ if mode!='bare':
 if os.environ.get('ORFIX_TEST_OE'):
     shutil.copyfile(Path(os.environ['ORFIX_TEST_OE']),mods/'oe.jar')
 if mode=='plus':
-    for pattern in ('*fabric-api*.jar','modmenu*.jar'):
+    for pattern in ('*fabric-api*.jar','*modmenu*.jar'):
         shutil.copy(next((template/'mods').glob(pattern)),mods)
     shutil.copyfile(Path(os.environ['ORFIX_TEST_PLUS']),mods/'orqol.jar')
 packs=[]
-if mode in ('active','off','reload'):
-    fixture=work/'fixture'
-    if not (fixture/'assets/minecraft/shaders/include/rig.glsl').is_file():
-        subprocess.run([build.JAVA, str(here/'Fixture.java'),os.environ['ORFIX_SERVER_PACK'],str(fixture)],check=True)
+if mode in ('active','off','reload','views'):
+    fixture=game/'fixture'
+    subprocess.run([build.JAVA, str(here/'Fixture.java'),os.environ['ORFIX_SERVER_PACK'],str(fixture),mode],check=True)
     with zipfile.ZipFile(game/'resourcepacks/test.zip','w') as z:
         z.writestr('pack.mcmeta','{"pack":{"description":"Offline shader test","min_format":[97,1],"max_format":[97,1]}}')
-        for p in fixture.rglob('*.glsl'):
-            z.write(p,p.relative_to(fixture).as_posix())
+        if mode == 'views':
+            z.writestr('assets/minecraft/atlases/items.json', json.dumps(
+                dict(sources=[dict(type='directory',source='custom',prefix='custom/')])))
+        for p in fixture.rglob('*'):
+            if p.is_file():
+                z.write(p,p.relative_to(fixture).as_posix())
     packs.append('file/test.zip')
 graphics = "vulkan" if backend == "vk" else "opengl"
 options=['version:5023',f'preferredGraphicsBackend:"{graphics}"','lang:en_us','onboardAccessibility:false',

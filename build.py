@@ -147,7 +147,8 @@ def run_tests(cp_entries, jar_path):
     run_cp = os.pathsep.join([TEST_CLASSES, jar_path] + cp_entries)
     for main_class in ("com.orrecipebookfix.RecipeBookSelfTest",
                        "com.orrecipebookfix.IdentitySelfTest",
-                       "com.orrecipebookfix.finish.FinishSelfTest"):
+                       "com.orrecipebookfix.finish.FinishSelfTest",
+                       "com.orrecipebookfix.horse.HorseSelfTest"):
         print("--- %s" % main_class)
         result = subprocess.run([JAVA, "-Dstdout.encoding=utf-8", "-Dstderr.encoding=utf-8",
                                  "-cp", run_cp, main_class],

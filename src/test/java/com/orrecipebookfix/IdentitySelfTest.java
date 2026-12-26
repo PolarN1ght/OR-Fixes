@@ -20,6 +20,14 @@ public final class IdentitySelfTest {
 	public static void main(String[] args) {
 		SharedConstants.tryDetectVersion();
 		net.minecraft.server.Bootstrap.bootStrap();
+		for (String host : List.of("play.originrealms.com", "SPECTRUM.ORIGINREALMS.COM:25565",
+				"play.originrealms.com.")) {
+			expectEquals(host, "true", Boolean.toString(OriginServer.matches(host)));
+		}
+		for (String host : List.of("", "localhost", "play.originrealms.com.evil.test",
+				"notoriginrealms.com", "play.originrealms.com:1234", "example.com")) {
+			expectEquals(host, "false", Boolean.toString(OriginServer.matches(host)));
+		}
 
 		// The full game binds item components after loading registries; a direct holder with an
 		// empty map is enough for the identity string check and avoids needing those registries.

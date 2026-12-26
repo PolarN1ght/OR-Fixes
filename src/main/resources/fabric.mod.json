@@ -3,7 +3,7 @@
 	"id": "or_recipebook_fix",
 	"version": "${version}",
 	"name": "OR 修复合集 | OR Fixes",
-	"description": "修正配方书误判与领域列表头像空白。开启 Iris 光影时恢复炫彩、宝箱、雕像和三款罐壁的显示。\nFixes false craftable recipes and blank player heads in the realm list. Restores finishes, crate textures, statues and three types of glass containers with Iris shaders.",
+	"description": "修正配方书误判、头像空白、单格拖放与连续拿放的物品残影和冰霜天马马具错位。开启 Iris 光影时恢复炫彩、宝箱、雕像和三款罐壁的显示。\nFixes recipe book checks, blank player heads, ghost items during drags and rapid pickups and Frozen Pegasus tack. Restores finishes, crate textures, statues and three types of glass containers with Iris shaders.",
 	"authors": [
 		"OR+ 制作组"
 	],

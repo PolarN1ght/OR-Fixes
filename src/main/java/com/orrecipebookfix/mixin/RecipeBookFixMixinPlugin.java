@@ -32,7 +32,10 @@ public final class RecipeBookFixMixinPlugin implements IMixinConfigPlugin {
 
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-		return active && (iris || !mixinClassName.contains(".mixin.finish."));
+		// The two read-only item accessors are shared with the shader-independent tack fix.
+		return active && (iris || !mixinClassName.contains(".mixin.finish.")
+			|| mixinClassName.endsWith(".FinishStateAccessor")
+			|| mixinClassName.endsWith(".FinishLayerAccessor"));
 	}
 
 	@Override

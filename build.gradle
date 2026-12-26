@@ -34,7 +34,7 @@ jar {
 
 // These self-tests have main methods and run on the packaged mod.
 tasks.named('test') { enabled = false }
-['RecipeBookSelfTest', 'IdentitySelfTest', 'finish.FinishSelfTest'].each { testName ->
+['RecipeBookSelfTest', 'IdentitySelfTest', 'finish.FinishSelfTest', 'horse.HorseSelfTest'].each { testName ->
     def runCheck = tasks.register(testName.tokenize('.').last().uncapitalize(), JavaExec) {
         dependsOn tasks.named('jar'), tasks.named('testClasses')
         classpath = files(sourceSets.test.output, tasks.named('jar'), configurations.compileClasspath)

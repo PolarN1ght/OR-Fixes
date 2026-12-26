@@ -30,6 +30,8 @@ import org.joml.Vector3f;
 public final class FinishProbe {
 	private static final String mode = System.getProperty("orfix.testMode");
 	private static int ticks;
+	public static int oeCalls;
+	private static final boolean oe = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("originsenhanced");
 	private static CompletableFuture<Void> reload;
 	private static Object firstSample;
 
@@ -38,6 +40,10 @@ public final class FinishProbe {
 	}
 
 	public static void tick(Minecraft mc) {
+		if ("views".equals(mode)) {
+			ViewProbe.tick(mc);
+			return;
+		}
 		if (!mc.isGameLoadFinished() || ticks < 0) return;
 		if (reload != null && !reload.isDone()) return;
 		if (++ticks < 8) return;
@@ -58,7 +64,15 @@ public final class FinishProbe {
 			var profile = testSkins(mc, plus);
 			boolean accessor = Arrays.stream(ItemStackRenderState.class.getInterfaces())
 				.anyMatch(c -> c.getName().endsWith(".FinishStateAccessor"));
-			check(accessor == (!plus && !bare), "finish mixin decision " + accessor);
+			check(accessor == !plus, "shared item accessors " + accessor);
+			check(((Object) new ItemDisplayEntityRenderState() instanceof StatueState) == (!plus && !bare),
+				"shader-only mixins");
+			check(hasHook(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class,
+				"orfix$singleInventoryDrop") != plus, "drag hook");
+			check(hasHook(net.minecraft.client.renderer.entity.DisplayRenderer.ItemDisplayRenderer.class,
+				"orfix$fitTack") != plus, "tack hook");
+			check(hasHook(net.minecraft.client.resources.model.ClientItemInfoLoader.LoadedClientInfos.class,
+				"orfix$indexHorseModels") != plus, "model hook");
 			System.out.println("FIXTEST mode=" + mode + " recipe=" + !plus + " renderHooks=" + accessor);
 			if (!bare && !plus) {
 				boolean runtime = mc.getResourceManager().getResource(Identifier.parse(
@@ -113,7 +127,11 @@ public final class FinishProbe {
 		mc.stop();
 	}
 
-	private static void preparePipeline() throws Exception {
+	private static boolean hasHook(Class<?> type, String name) {
+		return Arrays.stream(type.getDeclaredMethods()).anyMatch(m -> m.getName().contains(name));
+	}
+
+	static void preparePipeline() throws Exception {
 		var iris = Class.forName("net.irisshaders.iris.Iris");
 		var manager = iris.getMethod("getPipelineManager").invoke(null);
 		var id = Class.forName("net.irisshaders.iris.shaderpack.materialmap.NamespacedId");
@@ -135,7 +153,12 @@ public final class FinishProbe {
 				if (method.getName().equals("submitItem")) calls.add(args);
 				return null;
 			});
+		int before = oeCalls;
 		state.submit(new PoseStack(), collector, 99, 88, 77);
+		if (oe) {
+			check(oeCalls - before == (baked ? 0 : 1), "unexpected OE submissions " + (oeCalls - before));
+			System.out.println("FIXTEST OE baked=" + baked + " calls=" + (oeCalls - before));
+		}
 		check(calls.size()==1,"submissions="+calls.size());
 		var args = calls.getFirst();
 		var result = ((ItemQuads)args[6]).all().getFirst();
