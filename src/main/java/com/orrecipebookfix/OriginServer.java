@@ -21,7 +21,7 @@ public final class OriginServer {
 		return target.origin();
 	}
 
-	static boolean matches(String address) {
+	public static boolean matches(String address) {
 		if (address == null || address.isBlank()) return false;
 		var parsed = ServerAddress.parseString(address);
 		if (parsed.getPort() != 25565) return false;

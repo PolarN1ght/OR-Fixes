@@ -1,7 +1,12 @@
 #version 330
+//? if >=26.3 {
 #extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:globals.glsl>
+//?} else {
+//
+//#moj_import <minecraft:globals.glsl>
+//?}
 
 uniform sampler2D Sampler0;
 
@@ -30,19 +35,35 @@ mat4 ProjMat;
 vec3 viewPos;
 vec2 faceUV;
 
+//? if >=26.3 {
 layout(location = 0) in vec2 texCoord0;
 // 烘焙 quad 的 normal 对所有顶点相同，直接由 FinishParams.yzw 在 fsh 里给出，不必走顶点阶段。
 vec4 normal;
 
 layout(location = 0) out vec4 fragColor;
 
-#include <originsenhanced:oe_finish_runtime.glsl>
+#include <or_recipebook_fix:oe_finish_bake.glsl>
+//?} else {
+//in vec2 texCoord0;
+//vec4 normal;
+//
+//out vec4 fragColor;
+//
+//#moj_import <or_recipebook_fix:oe_finish_bake.glsl>
+//?}
 
 void main() {
     normal = vec4(FinishParams.yzw, 0.0);
     vec4 base = texture(Sampler0, texCoord0);
     if (base.a < 0.001) {
         fragColor = vec4(0.0);
+        return;
+    }
+
+    // FinishParams.x <= 0 表示「纯拷贝」：把方块图集里的一块区域原样复制到与贴图同尺寸的
+    // 临时纹理里，供漆面 pass 使用。
+    if (FinishParams.x <= 0.0) {
+        fragColor = base;
         return;
     }
 
@@ -53,6 +74,7 @@ void main() {
     // 其余 finish 只依赖 UV / GameTime，继续走静态烘焙。整精灵烘焙默认
     // FaceU=(1,0,0)、FaceV=(0,1,0)、PatchRect=(0,0,1,1)，与旧公式一致。
     vec2 localUv = (texCoord0 - UvTransform.zw) / max(UvTransform.xy, vec2(1.0E-6));
+    ProjMat = ProjectionMatrix;
     faceUV = vec2(FaceU.x * localUv.x + FaceU.y * localUv.y + FaceU.z,
         FaceV.x * localUv.x + FaceV.y * localUv.y + FaceV.z);
     vec2 spriteLocal = PatchRect.xy + localUv * PatchRect.zw;

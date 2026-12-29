@@ -176,7 +176,7 @@ public final class FinishRenderHelper {
 				// 烘焙参数使用 DynamicGpuDataStorageMapped，不需要等待 fence，
 				// 因此 GUI/HUD 与世界都可以当场烘焙，不需要延迟登记。
 				FinishTextureCache.AtlasSample sample = FinishTextureCache.INSTANCE.resolveAnimated(
-					group.sprite(), finishId, null);
+					group.sprite(), finishId, null, 1.0F);
 				if (sample == null) {
 					// 烘焙失败：整件退回原版路径。
 					// 不能把炫彩面挪进「基础面」——整件都是炫彩面时那样会提交 0 个面，
@@ -219,7 +219,7 @@ public final class FinishRenderHelper {
 							// 视角槽位不可用（图集满/几何退化）时，finish 16 仍退回已验收的静态逐面槽位。
 							if (faceSample == null && finishId == FACE_UV_FINISH_ID) {
 								faceSample = FinishTextureCache.INSTANCE.resolveAnimated(
-									group.sprite(), finishId, face);
+									group.sprite(), finishId, face, 1.0F);
 							}
 						}
 						if (faceSample != null) {
@@ -347,11 +347,11 @@ public final class FinishRenderHelper {
 			FinishTextureCache.AtlasSample sample, FinishFace face) {
 		float u = UVPair.unpackU(packedUv);
 		float v = UVPair.unpackV(packedUv);
-		float localU = Mth.clamp((u - sprite.getU0()) / uRange, 0.0F, 1.0F);
-		float localV = Mth.clamp((v - sprite.getV0()) / vRange, 0.0F, 1.0F);
+		float localU = Math.clamp((u - sprite.getU0()) / uRange, 0.0F, 1.0F);
+		float localV = Math.clamp((v - sprite.getV0()) / vRange, 0.0F, 1.0F);
 		if (face != null) {
-			localU = Mth.clamp((localU - face.u0()) / Math.max(1.0E-6F, face.uSpan()), 0.0F, 1.0F);
-			localV = Mth.clamp((localV - face.v0()) / Math.max(1.0E-6F, face.vSpan()), 0.0F, 1.0F);
+			localU = Math.clamp((localU - face.u0()) / Math.max(1.0E-6F, face.uSpan()), 0.0F, 1.0F);
+			localV = Math.clamp((localV - face.v0()) / Math.max(1.0E-6F, face.vSpan()), 0.0F, 1.0F);
 		}
 		return UVPair.pack(Mth.lerp(localU, sample.u0(), sample.u1()), Mth.lerp(localV, sample.v0(), sample.v1()));
 	}

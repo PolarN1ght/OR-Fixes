@@ -6,6 +6,9 @@
 	"plugin": "com.orrecipebookfix.mixin.RecipeBookFixMixinPlugin",
 	"client": [
 		"InventoryDragMixin",
+		"Click263Mixin",
+		"Click264Mixin",
+		"Draw264Mixin",
 		"PickupSyncMixin",
 		"HorseModelMixin",
 		"PegasusTackMixin",
@@ -19,7 +22,17 @@
 		"finish.StatueStateMixin",
 		"finish.ItemDisplayMixin",
 		"SkinViewMixin",
-		"SkinCacheMixin"
+		"SkinCacheMixin",
+		"RecipeBookEntryMixin",
+		"RecipeRequirementCodecMixin",
+		"RecipeSlotTagMixin",
+		"RecipeTagListenerMixin",
+		"ZoomerPreviewMixin",
+		"ZoomerBrowserHoverMixin",
+		"ZoomerAvatarMixin",
+		"ZoomerLayerAccess",
+		"ZoomerReloadMixin",
+		"finish.DownloadSkinMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

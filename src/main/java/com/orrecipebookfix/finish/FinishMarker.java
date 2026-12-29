@@ -4,7 +4,7 @@ package com.orrecipebookfix.finish;
 public record FinishMarker(int tintIndex, int finishId, boolean emissive) {
 	static FinishMarker decode(int index, int color) {
 		int green = (color >>> 8) & 0xff;
-		if ((color & 0xff00ff) != 0xff00ff || green == 255) return null;
+		if ((color & 0xff00ff) != 0xff00ff || green >= 254) return null;
 		return new FinishMarker(index, green / 2 + 1, (green & 1) != 0);
 	}
 

@@ -8,7 +8,7 @@ import build
 
 here=Path(__file__).resolve().parent
 work=ROOT/'build'/('verify-'+build.version())
-jar=Path(os.getenv("ORFIX_TEST_JAR", ROOT/"build/loom/libs"/f"OR-Fixes-{build.version()}-fabric-26.3.jar"))
+jar=Path(os.getenv("ORFIX_TEST_JAR", ROOT/"build/loom/libs"/f"OR-Fixes-{build.version()}-fabric-26.3-26.4.jar"))
 if not jar.is_file():
     sys.exit("Run Gradle build first or set ORFIX_TEST_JAR to the mod JAR.")
 case, backend, mode, *args=sys.argv[1:]

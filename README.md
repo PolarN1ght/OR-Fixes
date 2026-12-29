@@ -1,28 +1,31 @@
 # OR 修复合集 · OR Fixes
 
-**Minecraft Java 26.3 · Fabric Loader 0.20.1+ · Java 25 · Client · MIT**
+**Minecraft Java 26.3 / 26.4 · Fabric Loader 0.20.1+ · Java 25 · Client · MIT**
 
-[下载 1.2.0 / Download JAR](https://github.com/PolarN1ght/OR-Fixes/releases/download/v1.2.0/OR-Fixes-1.2.0-fabric-26.3.jar) · [发行页 / Releases](https://github.com/PolarN1ght/OR-Fixes/releases) · [English](#english) · [反馈 / Issues](https://github.com/PolarN1ght/OR-Fixes/issues)
+[下载 1.3.0 / Download JAR](https://github.com/PolarN1ght/OR-Fixes/releases/download/v1.3.0/OR-Fixes-1.3.0-fabric-26.3-26.4.jar) · [发行页 / Releases](https://github.com/PolarN1ght/OR-Fixes/releases) · [English](#english) · [反馈 / Issues](https://github.com/PolarN1ght/OR-Fixes/issues)
 
 ## 中文
 
-从 [起源助手 OR+](https://github.com/PolarN1ght/ORQoL) 独立出来的 Origin Realms 客户端修复合集。**1.2.0** 修复了同屏炫彩互相干扰、背包和箱子里的物品残影，以及冰霜天马的马具错位。
+从 [起源助手 OR+](https://github.com/PolarN1ght/ORQoL) 独立出来的 Origin Realms 客户端修复合集。**1.3.0** 支持 26.3 和 26.4，修复配方书因标签缺失而断线的问题，更新炫彩兼容，并加入 Item Zoomer 预览。
 
 ### 安装和升级
 
 1. 关闭游戏。移出旧版 OR RecipeBookFix 或 OR Fixes。各版共用模组 ID `or_recipebook_fix`，只保留一个。已安装 OR+ 时合集会自动停用。
-2. 将 `OR-Fixes-1.2.0-fabric-26.3.jar` 放入当前实例的 `mods` 文件夹。仅安装在客户端。
-3. **配方书、头像、物品残影和马具**无需光影，也无需另装 OR+ 或完整 Fabric API。**炫彩、宝箱、雕像和罐壁**还需要对应版本的 Iris、Sodium、已启用的光影包和 Origin Realms 服务器资源包。关闭光影或缺少相应资源时，沿用原有渲染。
+2. 将 `OR-Fixes-1.3.0-fabric-26.3-26.4.jar` 放入当前实例的 `mods` 文件夹。仅安装在客户端。
+3. **配方书、头像、物品残影和马具**无需光影，也无需另装 OR+ 或完整 Fabric API。**炫彩、宝箱、雕像和罐壁**还需要对应版本的 Iris、Sodium、Fabric 资源加载支持（通常由 Fabric API 提供）、已启用的光影包和 Origin Realms 服务器资源包。关闭光影或缺少相应资源时，沿用原有渲染。
 
 ### 修复范围
 
 | 修复 | 游戏里的变化 |
 | --- | --- |
+| 配方标签缺失 | 在应用配方书时重查晚到的原料和展示标签，避免因缺标签断线。仍不完整的配方暂不计为可合成，保留其他配方、分组和提示。 |
+| 捕捉网放大 | 使用 Item Zoomer 查看有生物的捕捉网时显示可识别的生物。缺少模型时保留原物品图。 |
+| 装扮试穿 | 使用 Item Zoomer 搭配 REI 或 JEI，在查询列表或拍卖行悬停装扮代币，预览帽子、背饰、气球与手持装扮，不改动玩家装备。 |
 | 连续拿放 | 左键放下整组物品再立刻拿回时，避免迟到的确认让原格短暂出现相同图标。只影响显示，最长 350 毫秒。点击和服务器纠正照常处理。 |
 | 单格拖放 | 在背包主格、快捷栏、三行或六行箱子、潜影盒放下物品，避免光标留下同一物品的残影。保留多格分配、锁槽和服务端纠正，排除已识别的服务器菜单。 |
 | 冰霜天马 | 让可见的笼头、马鞍和缰绳跟随冰霜天马的头和身体，保留原色、炫彩和染色。识别依赖当前起源资源包，普通马和菜单预览保持原样。 |
 | 配方书 | 只带普通纸或木棍时，使用同一基础物品的自定义配方不再全部亮起。客户端按配方展示的物品身份、所需数量和可替代材料更新「可合成」标记和筛选。合成仍由服务器处理。 |
-| 炫彩 | 开光影后，带炫彩的物品不再整件变成洋红色。恢复动态纹理和透明边缘。同屏多件物品各自计算铬质反射、宝箱亮度、虹彩颜色、雪花位置、肥皂泡和气泡的高光与描边。 |
+| 炫彩 | 开光影后，带炫彩的物品不再整件变成洋红色。兼容新版服包并限制失败重试，避免把蛛网帘和悬挂秋叶误识别成炫彩。恢复动态纹理和透明边缘。同屏多件物品各自计算铬质反射、宝箱亮度、虹彩颜色、雪花位置、肥皂泡和气泡的高光与描边。 |
 | 宝箱材质 | 恢复 Origin Realms 宝箱的纹理细节、随视角变化的明暗和自发光层。只处理对应的 11 号效果，普通箱子保持原样。 |
 | 玩家雕像 | 修复开光影后雕像消失或错位的问题。按正确位置拼回六个身体部件，支持指定玩家皮肤、默认皮肤、宽臂和细臂，并从服务器资源包读取 29 组石材配色。 |
 | 透明罐壁 | 恢复冷冻罐、大脑罐、眼睛罐的半透明外壁，让内部物品和气泡可见。只在模型编号与贴图同时匹配时生效。 |
@@ -30,33 +33,36 @@
 
 ### 兼容性与反馈
 
-单格拖放、连续拿放和马具修复仅在 `play.originrealms.com` 和 `spectrum.originrealms.com` 的默认端口启用。这些修复都无需安装 Origins Enhanced（OE）或 Jade。已与 OE 1.12.3 联测。
+标签补救、放大预览、单格拖放、连续拿放和马具修复仅在 `play.originrealms.com` 和 `spectrum.originrealms.com` 的默认端口启用。这些修复都无需安装 Origins Enhanced（OE）或 Jade。26.3 的旧版修复曾与 OE 1.12.3 联测。
 
 资源重载后会重建材质缓存。首次处理炫彩时可以在 `latest.log` 里搜索 `[OR-Fixes]`。如果服务器资源包更改了材质格式，部分效果可能需要适配。反馈时请附游戏版本、Iris 和 Sodium 版本、光影包名、图形后端和复现步骤，分享日志前请删去个人信息。
 
 ### 从源码构建
 
-安装 JDK 25，在项目根目录执行下方命令。首次构建需要联网获取依赖。可安装 JAR 在 `build/loom/libs/`，分享包在 `build/loom/distributions/`。`-sources.jar` 供阅读源码使用。构建会运行四组自动检查。详见[测试说明](docs/TESTING.md)。
+安装 JDK 25，在项目根目录执行下方命令。首次构建需要联网获取依赖和两版官方客户端。26.4 的适配层位于 `src/mc264/java`。可安装 JAR 在 `build/loom/libs/`，分享包在 `build/loom/distributions/`。`-sources.jar` 供阅读源码使用。构建会运行四组自动检查。详见[测试说明](docs/TESTING.md)。
 
 ## English
 
-OR Fixes provides standalone Origin Realms client fixes from [OR+](https://github.com/PolarN1ght/ORQoL). **Version 1.2.0** fixes reflections and highlights when multiple items share a finish, ghost items during drags and rapid pickups, and misaligned Frozen Pegasus tack.
+OR Fixes provides standalone Origin Realms client fixes from [OR+](https://github.com/PolarN1ght/ORQoL). **Version 1.3.0** supports Minecraft 26.3 and 26.4, handles missing recipe tags, updates shader compatibility and adds Item Zoomer previews.
 
 ### Install or upgrade
 
 1. Close Minecraft and remove previous OR RecipeBookFix or OR Fixes JARs. Keep one copy of `or_recipebook_fix`. The mod disables itself when OR+ is installed.
-2. Place `OR-Fixes-1.2.0-fabric-26.3.jar` in your client’s `mods` folder.
-3. **The recipe book, portraits, inventory fixes and tack** work without shaders, OR+ or the full Fabric API. **Finishes, crates, statues and glass containers** require compatible versions of Iris and Sodium, an active shader pack and the Origin Realms server resource pack. Without active shaders or the required resources, the renderer keeps its usual behavior.
+2. Place `OR-Fixes-1.3.0-fabric-26.3-26.4.jar` in your client’s `mods` folder.
+3. **The recipe book, portraits, inventory fixes and tack** work without shaders, OR+ or the full Fabric API. **Finishes, crates, statues and glass containers** require compatible versions of Iris and Sodium, Fabric resource loading (usually via Fabric API), an active shader pack and the Origin Realms server resource pack. Without active shaders or the required resources, the renderer keeps its usual behavior.
 
 ### Fixes
 
 | Fix | What changes in game |
 | --- | --- |
+| Missing recipe tags | Rechecks late display and ingredient tags on the client to avoid disconnects. Incomplete recipes stay out of the craftable list. Other recipes, groups and flags are preserved. |
+| Capture net zoom | With Item Zoomer, shows the creature inside a filled net. Falls back to the normal item picture if the model is unavailable. |
+| Cosmetic previews | With Item Zoomer and either REI or JEI, hover a supported token in the browser or auction house to see hats, back accessories, balloons and held items on a preview avatar. Your equipment stays unchanged. |
 | Rapid pickups | When you place a whole stack into an empty slot and immediately pick it back up with the left button, a late placement confirmation can briefly duplicate the icon. The fix skips drawing this copy for up to 350 ms. All clicks and server updates still apply. |
 | Single-slot drags | Prevents a ghost item remaining on the cursor after a drop in the inventory, hotbar, single and double chests or shulker boxes. Preserves slot locks, multi-slot distribution and server corrections. Skips recognized custom menus. |
 | Frozen Pegasus | Aligns visible bridles, saddles and reins with the animated head and body, preserving dyes and finishes. Requires the server models. Ordinary horses and menu previews stay unchanged. |
 | Recipe book | Carrying plain paper or sticks no longer lights up every custom recipe built on that item. The craftable indicator and filter check the actual ingredients, quantities and alternatives shown in the recipe. The server still handles crafting. |
-| Item finishes | Fixes items turning solid magenta with shaders on. Restores animated surfaces. Chrome, crate, pearl, snow, soap and bubble now use the correct view for each visible instance, including transparent edges. |
+| Item finishes | Fixes items turning solid magenta with shaders on. Supports the updated pack, limits retries and excludes near-white decorations. Restores animated surfaces. Chrome, crate, pearl, snow, soap and bubble now use the correct view for each visible instance, including transparent edges. |
 | Crate textures | Restores surface detail, angle-dependent shading and glowing layers on Origin Realms crates that use finish 11. Ordinary chests are unaffected. |
 | Player statues | Brings back missing or misplaced statues by positioning all six body parts correctly. Supports named and default skins, wide and slim arms, and 29 stone palettes read from the server pack. |
 | Glass containers | Makes the walls of the Cryotank, Brain Jar and Eye Jar translucent again so the contents and bubbles stay visible. Both the model ID and the texture must match. |
@@ -64,13 +70,13 @@ OR Fixes provides standalone Origin Realms client fixes from [OR+](https://githu
 
 ### Compatibility and reporting issues
 
-Single-slot drag, rapid pickup and tack fixes run only on `play.originrealms.com` and `spectrum.originrealms.com` on the default port. These fixes work without Origins Enhanced (OE) or Jade. Tested alongside OE 1.12.3.
+Missing tag recovery, zoom previews, single-slot drag, rapid pickup and tack fixes run only on `play.originrealms.com` and `spectrum.originrealms.com` on the default port. These fixes work without Origins Enhanced (OE) or Jade. Earlier fixes were tested with OE 1.12.3 on 26.3.
 
 A resource reload rebuilds the material cache. Look for `[OR-Fixes]` in `latest.log` after viewing a finished item. Changes to the server pack’s material format may require an update. When reporting a problem, include your Minecraft, Iris and Sodium versions, shader pack, graphics backend and reproduction steps. Remove personal information from logs before sharing.
 
 ### Build from source
 
-With JDK 25 installed, run the following from the repository root. The first build downloads dependencies. The installable JAR goes to `build/loom/libs/` and the player ZIP to `build/loom/distributions/`. The `-sources.jar` is for reading the code. The build runs four sets of checks. See [testing notes](docs/TESTING.md).
+With JDK 25 installed, run the following from the repository root. The first build downloads dependencies and both official clients. The 26.4 adapter lives in `src/mc264/java`. The installable JAR goes to `build/loom/libs/` and the player ZIP to `build/loom/distributions/`. The `-sources.jar` is for reading the code. The build runs four sets of checks. See [testing notes](docs/TESTING.md).
 
 ```powershell
 # Windows

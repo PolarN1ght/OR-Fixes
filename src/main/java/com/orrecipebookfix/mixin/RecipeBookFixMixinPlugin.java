@@ -33,7 +33,12 @@ public final class RecipeBookFixMixinPlugin implements IMixinConfigPlugin {
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
 		// The two read-only item accessors are shared with the shader-independent tack fix.
-		return active && (iris || !mixinClassName.contains(".mixin.finish.")
+		if (!active) return false;
+		if (mixinClassName.endsWith("263Mixin")) return !com.orrecipebookfix.Version.is264();
+		if (mixinClassName.endsWith("264Mixin")) return com.orrecipebookfix.Version.is264();
+		if (mixinClassName.contains(".mixin.Zoomer")) return FabricLoader.getInstance().isModLoaded("itemzoomer");
+		if (mixinClassName.endsWith(".finish.DownloadSkinMixin")) return iris && com.orrecipebookfix.Version.is264();
+		return (iris || !mixinClassName.contains(".mixin.finish.")
 			|| mixinClassName.endsWith(".FinishStateAccessor")
 			|| mixinClassName.endsWith(".FinishLayerAccessor"));
 	}

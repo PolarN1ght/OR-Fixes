@@ -2,7 +2,7 @@ package com.orrecipebookfix.statue;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import com.orrecipebookfix.finish.TextureBridge;
 import net.minecraft.resources.Identifier;
 
 import java.util.LinkedHashMap;
@@ -68,9 +68,9 @@ public final class StoneTextureCache {
 
 	private static Identifier bake(Identifier skin, int palette) {
 		var client = Minecraft.getInstance();
-		var texture = client.getTextureManager().getTexture(skin);
-		if (texture instanceof DynamicTexture dynamic && dynamic.getPixels() != null) {
-			return bakeFrom(skin, palette, dynamic.getPixels());
+		var cached = TextureBridge.INSTANCE.skin(skin);
+		if (cached != null) {
+			return bakeFrom(skin, palette, cached);
 		}
 		// Standard Steve/Alex skins come from the current resource pack.
 		var resource = client.getResourceManager().getResource(skin);
@@ -156,7 +156,7 @@ public final class StoneTextureCache {
 		}
 		Identifier id = Identifier.fromNamespaceAndPath(com.orrecipebookfix.OrRecipeBookFix.MOD_ID,
 			"statue/p" + palette + "_" + COUNTER.incrementAndGet());
-		minecraft.getTextureManager().register(id, new DynamicTexture(id::toString, out));
+		TextureBridge.INSTANCE.registerSkin(id, out);
 		return id;
 	}
 

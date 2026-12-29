@@ -21,7 +21,7 @@ public final class FinishSelfTest {
 		}
 		check(FinishMarker.decode(0, 0xffff14ff).equals(new FinishMarker(0, 11, false)));
 		check(FinishMarker.decode(1, 0xffff15ff).equals(new FinishMarker(1, 11, true)));
-		for (int color : new int[]{0xffffffff, 0x00ffffff, 0xfffe00ff, 0xffff00fe, 0, 0xff00ff00}) {
+		for (int color : new int[]{0xfffffeff, 0xffffffff, 0x00ffffff, 0xfffe00ff, 0xffff00fe, 0, 0xff00ff00}) {
 			check(FinishMarker.decode(0, color) == null);
 		}
 		var face = new FinishView(0,0,-4, 1,0,0, 0,1,0, 0,0,1);

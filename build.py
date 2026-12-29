@@ -176,6 +176,8 @@ def main():
         raise SystemExit("src/main/java 下没有源码")
 
     cp_entries = classpath()
+    cp_entries.append(newest(os.path.join(GRADLE_CACHE, "io.github.llamalad7", "mixinextras-fabric", "*", "*",
+                                       "mixinextras-fabric-*.jar"), "mixinextras-fabric"))
     cp = os.pathsep.join(cp_entries)
     command = [JAVAC, "-encoding", "UTF-8", "-proc:none", "-Xlint:-options",
                "-d", CLASSES, "-cp", cp] + sources
@@ -186,6 +188,21 @@ def main():
     if result.returncode != 0:
         print(result.stderr)
         raise SystemExit("编译失败")
+
+    # Compile the platform adapter separately, as in build.gradle.
+    client_hash = "4c2bf9e253762186ec9d85a4583ace96caa2a82e"
+    cache = os.path.dirname(GRADLE_CACHE)
+    candidates = [os.path.join(os.path.dirname(cache), "fabric-loom", "26.4", "minecraft-client.jar"),
+                  os.path.join(os.path.dirname(cache), "or-fixes", "26.4", client_hash + ".jar")]
+    game = next((path for path in candidates if os.path.isfile(path)), None)
+    if not game:
+        raise SystemExit("Run gradlew build once to cache the Minecraft 26.4 client")
+    with open(game, "rb") as client:
+        if hashlib.sha1(client.read()).hexdigest() != client_hash:
+            raise SystemExit("Minecraft 26.4 client checksum mismatch")
+    adapters = glob.glob(os.path.join(ROOT, "src", "mc264", "java", "**", "*.java"), recursive=True)
+    subprocess.run([JAVAC, "-encoding", "UTF-8", "-proc:none", "-d", CLASSES, "-cp",
+                    os.pathsep.join([game, CLASSES, cp]), *adapters], check=True)
 
     for base, _dirs, files in os.walk(RESOURCES):
         for name in files:
@@ -199,7 +216,7 @@ def main():
             else:
                 shutil.copyfile(source, target)
 
-    jar_name = "OR-Fixes-%s-fabric-26.3.jar" % mod_version
+    jar_name = "OR-Fixes-%s-fabric-26.3-26.4.jar" % mod_version
     jar_path = os.path.join(BUILD, "libs", jar_name)
     os.makedirs(os.path.dirname(jar_path), exist_ok=True)
     # Stable order/timestamps make the artifact used in client tests reproducible.

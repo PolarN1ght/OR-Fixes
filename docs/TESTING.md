@@ -1,5 +1,15 @@
 # 验证记录 · Test notes
 
+## 1.3.0 · 2026-12-30 · Minecraft 26.3 / 26.4
+
+- 同一个 Fabric 客户端 JAR，JDK 25、Loader 0.20.1。Gradle 配方书 6009 项、身份 15 项、炫彩 75 项、马具 14 项。新增近白色装饰标记回归。
+- 两版均在独立 Fabric 客户端回放原版配方书数据包，各 19 项。覆盖原料、嵌套展示、晚到和持续缺失的标签、截断包、非起源与切服，核对剩余字节、分组、标志和其他配方。两版背包时序回放各 477 项，13 组重复图标消失，11 组正常保留，另有两组同刻确认。26.4 使用 SlotWidget，保留原版点击和绘制入口。
+- 26.3 搭配 Iris、Sodium、Item Zoomer 2.4.0、REI 启动，另测与 OR+ 10.5.0 同装自动停用。26.4 搭配 Iris 1.12.5、Sodium 0.9.4、Item Zoomer 2.4.0 beta，分别装 REI 26.4.827 或 JEI 32.5.0.18 启动。两版均到达主菜单，并在 OpenGL 下使用本地服包的函数库编译炫彩管线，验证图集及皮肤纹理注册。第三方包、测试素材和诊断代码不随 JAR 发布。
+- 待实服复核各个装扮和捕捉网的姿态、开光影时的实际材质和命名雕像外观。服务端资源变化可能影响识别。
+
+Both versions passed isolated recipe packet and inventory replays, title screen startup and OpenGL pipeline, atlas and skin texture checks. Item Zoomer was loaded with REI on 26.3 and separately with REI and JEI on 26.4. Visual checks on a live server with shaders enabled remain open.
+
+
 ## 1.2.0 · Minecraft 26.3 · 2026-12-27
 
 **实服验证**　在 Origin Realms 同装 Origins Enhanced 1.12.3。先验证同屏炫彩和冰霜天马马具，再用 1.2.0-dev.2 复测钻石矛连续拿放，确认原格残影已消失。正式 JAR 与这次实测的 JAR 逐项比对，60 个 class 及所有运行资源一致。只有 `fabric.mod.json` 的版本号和中英文说明变更。

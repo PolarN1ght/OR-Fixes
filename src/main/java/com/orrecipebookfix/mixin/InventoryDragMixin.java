@@ -2,8 +2,8 @@ package com.orrecipebookfix.mixin;
 
 import com.orrecipebookfix.OriginServer;
 import com.orrecipebookfix.PickupEcho;
+import com.orrecipebookfix.PickupHooks;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -17,43 +17,32 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Items;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.Set;
 
 @Mixin(AbstractContainerScreen.class)
-public abstract class InventoryDragMixin implements PickupEcho.View {
-	@Shadow @Final protected Set<Slot> quickCraftSlots;
-	@Shadow private int quickCraftingType;
-	@Shadow protected abstract void slotClicked(Slot slot, int index, int button, ContainerInput input);
-
+public abstract class InventoryDragMixin implements PickupEcho.View, PickupHooks {
 	/**
-	 * 26.3 的 AbstractContainerMenu.doClick 最终把单格拖放递归为同按键的 PICKUP。
+	 * AbstractContainerMenu.doClick 最终把单格拖放递归为同按键的 PICKUP。
 	 * 起源会为前两步 QUICK_CRAFT 回传旧光标，放下后却只同步目标格，留下重复物品。
 	 * 在第一步发出前走原版单击入口，保留槽位锁和配方书回调，不过滤服务器纠正。
 	 */
-	@Inject(method = "quickCraftToSlots", at = @At("HEAD"), cancellable = true)
-	private void orfix$singleInventoryDrop(CallbackInfo ci) {
-		if (quickCraftSlots.size() != 1
-			|| (quickCraftingType != AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE
-				&& quickCraftingType != AbstractContainerMenu.QUICKCRAFT_TYPE_GREEDY)) return;
-
-		Slot slot = quickCraftSlots.iterator().next();
-		if (!orfix$eligible(slot)) return;
+	@Override
+	public boolean orfix$singleDrop(Slot slot, int quickCraftingType) {
+		if (quickCraftingType != AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE
+				&& quickCraftingType != AbstractContainerMenu.QUICKCRAFT_TYPE_GREEDY) return false;
+		if (!orfix$eligible(slot)) return false;
 		var menu = ((AbstractContainerScreen<?>) (Object) this).getMenu();
 		// 按下和松开之间可能发生过同步，重查原版加入拖放集合的条件。
 		var carried = menu.getCarried();
 		if (carried.isEmpty() || !AbstractContainerMenu.canItemQuickReplace(slot, carried, true)
-			|| !slot.mayPlace(carried) || !menu.canDragTo(slot)) return;
+			|| !slot.mayPlace(carried) || !menu.canDragTo(slot)) return false;
 
-		slotClicked(slot, slot.index, quickCraftingType, ContainerInput.PICKUP);
-		ci.cancel();
+		return true;
 	}
 
 	@Unique
@@ -77,10 +66,8 @@ public abstract class InventoryDragMixin implements PickupEcho.View {
 
 	@Unique private PickupEcho orfix$echo;
 
-	// Arm only for a real screen click that has passed the slot-lock hook.
-	@Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;handleContainerInput(IIILnet/minecraft/world/inventory/ContainerInput;Lnet/minecraft/world/entity/player/Player;)V"))
-	private void orfix$beforeClick(Slot slot, int index, int button, ContainerInput input, CallbackInfo ci) {
+	@Override
+	public void orfix$beforeClick(Slot slot, int button, ContainerInput input) {
 		var previous = orfix$echo;
 		orfix$echo = null;
 		if (slot == null || button != 0) return;
@@ -97,9 +84,8 @@ public abstract class InventoryDragMixin implements PickupEcho.View {
 		}
 	}
 
-	@Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V",
-		at = @At("RETURN"))
-	private void orfix$afterClick(Slot slot, int index, int button, ContainerInput input, CallbackInfo ci) {
+	@Override
+	public void orfix$afterClick() {
 		if (orfix$echo != null && !orfix$echo.afterClick(((AbstractContainerScreen<?>) (Object) this).getMenu())) {
 			orfix$echo = null;
 		}
@@ -112,12 +98,13 @@ public abstract class InventoryDragMixin implements PickupEcho.View {
 		}
 	}
 
-	@Inject(method = "extractSlot", at = @At("HEAD"), cancellable = true)
-	private void orfix$drawSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
-		if (orfix$echo == null || !orfix$echo.forSlot(slot)) return;
+	@Override
+	public boolean orfix$hideDuplicate(Slot slot) {
+		if (orfix$echo == null || !orfix$echo.forSlot(slot)) return false;
 		var menu = ((AbstractContainerScreen<?>) (Object) this).getMenu();
-		if (orfix$echo.stillDuplicate(menu) && orfix$eligible(slot)) ci.cancel();
-		else orfix$echo = null;
+		if (orfix$echo.stillDuplicate(menu) && orfix$eligible(slot)) return true;
+		orfix$echo = null;
+		return false;
 	}
 
 	@Inject(method = "removed", at = @At("HEAD"))

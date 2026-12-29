@@ -17,7 +17,7 @@ def main():
     cli.add_argument("case", help="new directory name under build/verify-<version>")
     cli.add_argument("libraries", type=Path, help="Mockito Core, Byte Buddy, Byte Buddy Agent and Objenesis JAR directory")
     cli.add_argument("--subject", type=Path, default=ROOT / "build/loom/libs" /
-                     f"OR-Fixes-{build.version()}-fabric-26.3.jar")
+                     f"OR-Fixes-{build.version()}-fabric-26.3-26.4.jar")
     cli.add_argument("--mod", type=Path, action="append", default=[], help="optional additional client JAR")
     cli.add_argument("--old", action="store_true", help="expect the previous build's duplicate icon")
     cli.add_argument("--timed", action="store_true", help="also use the recorded intervals")
