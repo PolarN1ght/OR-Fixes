@@ -200,7 +200,7 @@ def main():
     with open(game, "rb") as client:
         if hashlib.sha1(client.read()).hexdigest() != client_hash:
             raise SystemExit("Minecraft 26.4 client checksum mismatch")
-    adapters = glob.glob(os.path.join(ROOT, "src", "mc264", "java", "**", "*.java"), recursive=True)
+    adapters = sorted(glob.glob(os.path.join(ROOT, "src", "mc264", "java", "**", "*.java"), recursive=True))
     subprocess.run([JAVAC, "-encoding", "UTF-8", "-proc:none", "-d", CLASSES, "-cp",
                     os.pathsep.join([game, CLASSES, cp]), *adapters], check=True)
 

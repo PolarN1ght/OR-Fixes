@@ -21,15 +21,18 @@ public final class FinishResources {
 		return ready && !dirty;
 	}
 
+	/** Resume on ShaderManager.apply, once new resources can safely be sampled. */
+	public static void releaseBeforeReload() {
+		ready = false;
+		FinishTextureCache.INSTANCE.clear();
+		FurnitureGlass.clear();
+		com.orrecipebookfix.statue.StoneTextureCache.clear();
+	}
+
 	public static void beginFrame() {
 		if (dirty) {
 			// Release old GPU resources on the render thread, before any new item submission.
-			if (ready) {
-				FinishTextureCache.INSTANCE.clear();
-				FinishRenderHelper.reset();
-				FurnitureGlass.clear();
-				com.orrecipebookfix.statue.StoneTextureCache.clear();
-			}
+			if (ready) releaseBeforeReload();
 			var resources = Minecraft.getInstance().getResourceManager();
 			ready = resources.getResource(Identifier.parse("originsenhanced:shaders/include/oe_finish_runtime.glsl")).isPresent()
 				&& resources.getResource(Identifier.parse("minecraft:shaders/include/finishes.glsl")).isPresent()

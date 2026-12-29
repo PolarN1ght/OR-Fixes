@@ -37,7 +37,8 @@ public final class RecipeBookFixMixinPlugin implements IMixinConfigPlugin {
 		if (mixinClassName.endsWith("263Mixin")) return !com.orrecipebookfix.Version.is264();
 		if (mixinClassName.endsWith("264Mixin")) return com.orrecipebookfix.Version.is264();
 		if (mixinClassName.contains(".mixin.Zoomer")) return FabricLoader.getInstance().isModLoaded("itemzoomer");
-		if (mixinClassName.endsWith(".finish.DownloadSkinMixin")) return iris && com.orrecipebookfix.Version.is264();
+		if (mixinClassName.endsWith(".finish.DownloadSkinMixin")
+				|| mixinClassName.endsWith(".finish.AtlasReloadMixin")) return iris && com.orrecipebookfix.Version.is264();
 		return (iris || !mixinClassName.contains(".mixin.finish.")
 			|| mixinClassName.endsWith(".FinishStateAccessor")
 			|| mixinClassName.endsWith(".FinishLayerAccessor"));

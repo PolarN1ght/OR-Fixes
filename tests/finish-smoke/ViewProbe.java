@@ -135,7 +135,7 @@ final class ViewProbe {
             System.out.println("PROBE sweep frames=60 slots="+count()+" repeat="+duplicates+" sameAnimationTicks=30");
             cache().clear();require(count()==0,"clear");
             int whole=0;
-            for(int i=1;i<=16;i++)if(cache().resolveAnimated(source(8),i,null)!=null)whole++;
+            for(int i=1;i<=16;i++)if(cache().resolveAnimated(source(8),i,null, 1.0F)!=null)whole++;
             require(whole==16,"static");
             System.out.println("PROBE static="+whole);
             frames++;return;
@@ -179,7 +179,7 @@ final class ViewProbe {
                 require(sample(11,inputs[k])==samples[k],"reverse reuse");duplicates++;
             }
             require(set.add(sample(12,inputs[0])),"other face");
-            require(set.add(Objects.requireNonNull(cache().resolveAnimated(sprite,id,null))),"static alias");
+            require(set.add(Objects.requireNonNull(cache().resolveAnimated(sprite,id,null, 1.0F))),"static alias");
         }
         // 8/12 each have four distinct views, 11/14 three, 15/16 four; plus six separate faces and six static.
         require(set.size()==34&&count()==34,"unexpected growth "+count()+" or sharing "+set.size());

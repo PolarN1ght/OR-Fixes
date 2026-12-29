@@ -5,9 +5,12 @@
 - 同一个 Fabric 客户端 JAR，JDK 25、Loader 0.20.1。Gradle 配方书 6009 项、身份 15 项、炫彩 75 项、马具 14 项。新增近白色装饰标记回归。
 - 两版均在独立 Fabric 客户端回放原版配方书数据包，各 19 项。覆盖原料、嵌套展示、晚到和持续缺失的标签、截断包、非起源与切服，核对剩余字节、分组、标志和其他配方。两版背包时序回放各 477 项，13 组重复图标消失，11 组正常保留，另有两组同刻确认。26.4 使用 SlotWidget，保留原版点击和绘制入口。
 - 26.3 搭配 Iris、Sodium、Item Zoomer 2.4.0、REI 启动，另测与 OR+ 10.5.0 同装自动停用。26.4 搭配 Iris 1.12.5、Sodium 0.9.4、Item Zoomer 2.4.0 beta，分别装 REI 26.4.827 或 JEI 32.5.0.18 启动。两版均到达主菜单，并在 OpenGL 下使用本地服包的函数库编译炫彩管线，验证图集及皮肤纹理注册。第三方包、测试素材和诊断代码不随 JAR 发布。
+- **OE 与光影**　26.3 同装 Origins Enhanced 1.12.3、Iris 1.12.3 和 Sodium 0.9.4，以 Complementary Unbound r5.7.1 分别在 OpenGL 和 Vulkan 载入起源服包所用的函数库和测试材质。重载前后，宝箱、发光宝箱和气泡样本各只提交一次绘制，OE 重复接管次数为零。两个普通样本各进入 OE 一次。关闭光影后五个样本各进入 OE 一次。两种后端各 18 组同屏像素对照通过，覆盖不同摆放顺序、平移、旋转和投影轴。另通过 477 项同装背包检查。
+- **26.4 光影**　同一光影包配合 Iris 1.12.5、Sodium 0.9.4，在 OpenGL 和 Vulkan 两端分别测试。重载前后均通过 16 种炫彩、6 种视角效果、普通与发光宝箱、174 个雕像部件（29 套配色）、皮肤纹理注册、头像缓存和 3 种罐壁的透明度、气泡及误匹配检查。两个后端分别完成 18 组炫彩像素对照。未取得匹配 26.4 的 OE 客户端，26.4 的 OE 同装仍待验证。
+- **重载压力测试**　26.4 OpenGL 烘焙炫彩后立即重载时曾偶发客户端退出。只重载资源的对照组装与不装 OR Fixes 均通过 8 轮，只运行雕像、头像和罐壁检查也通过 8 轮。改为在开始重载前等待显卡完成图集绘制并清理旧资源。修订后连续 9 次重载均确认旧图集释放并通过完整检查。此处理限 26.4 的 OpenGL，且必须已使用炫彩图集。
 - 待实服复核各个装扮和捕捉网的姿态、开光影时的实际材质和命名雕像外观。服务端资源变化可能影响识别。
 
-Both versions passed isolated recipe packet and inventory replays, title screen startup and OpenGL pipeline, atlas and skin texture checks. Item Zoomer was loaded with REI on 26.3 and separately with REI and JEI on 26.4. Visual checks on a live server with shaders enabled remain open.
+Both versions passed isolated recipe packet and inventory replays, title screen startup and GPU pipeline, atlas and skin texture checks. Item Zoomer was loaded with REI on 26.3 and separately with REI and JEI on 26.4. With OE 1.12.3 on 26.3, three affected samples drew once each without repeating the OE pass. Ordinary items continued to reach OE. With shaders off, all five samples reached OE. Each backend passed 18 paired pixel comparisons. On 26.4, shader tests ran without OE. An intermittent OpenGL exit after baking was addressed by releasing the atlas before a resource reload. The revised build passed nine consecutive reloads. Both versions were tested with Complementary Unbound r5.7.1 on OpenGL and Vulkan. Live server visuals and OE on 26.4 remain unverified.
 
 
 ## 1.2.0 · Minecraft 26.3 · 2026-12-27

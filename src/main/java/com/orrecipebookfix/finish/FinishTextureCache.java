@@ -452,6 +452,10 @@ public final class FinishTextureCache {
 		atlasResetPending = false;
 	}
 
+	public boolean hasAtlas() {
+		return atlasTexture != null;
+	}
+
 	public void clear() {
 		FinishRenderHelper.reset();
 		bakeErrors.clear();

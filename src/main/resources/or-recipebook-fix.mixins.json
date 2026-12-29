@@ -32,7 +32,8 @@
 		"ZoomerAvatarMixin",
 		"ZoomerLayerAccess",
 		"ZoomerReloadMixin",
-		"finish.DownloadSkinMixin"
+		"finish.DownloadSkinMixin",
+		"finish.AtlasReloadMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

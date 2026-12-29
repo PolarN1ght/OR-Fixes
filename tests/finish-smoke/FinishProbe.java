@@ -95,10 +95,10 @@ public final class FinishProbe {
 					testStatue(mc,profile);
 					testGlass(sprite);
 					var cache = FinishTextureCache.INSTANCE;
-					var sample = cache.resolveAnimated(sprite, 11, null);
+					var sample = cache.resolveAnimated(sprite, 11, null, 1.0F);
 					check(sample != null && sample != firstSample, "atlas invalidation");
 					for (int id = 1; id <= 16; id++) {
-						var a = cache.resolveAnimated(sprite, id, null);
+						var a = cache.resolveAnimated(sprite, id, null, 1.0F);
 						check(a != null && a.u1() > a.u0() && a.v1() > a.v0(), "animated " + id);
 					}
 					var face = new FinishFace(0,0,1,1,1,0,0,0,1,0,1L);
