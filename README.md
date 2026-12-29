@@ -33,7 +33,7 @@
 
 ### 兼容性与反馈
 
-标签补救、放大预览、单格拖放、连续拿放和马具修复仅在 `play.originrealms.com` 和 `spectrum.originrealms.com` 的默认端口启用。这些修复都无需安装 Origins Enhanced（OE）或 Jade。本版在 26.3 与 OE 1.12.3 同装，已验证 OpenGL 和 Vulkan 下的光影接管及资源重载。26.4 已单独验证光影，尚未与 26.4 版 OE 同装验证。
+标签补救、放大预览、单格拖放、连续拿放和马具修复仅在 `play.originrealms.com` 和 `spectrum.originrealms.com` 的默认端口启用。这些修复都无需安装 Origins Enhanced（OE）或 Jade。本版在 26.3 与 OE 1.12.3 同装，已验证 OpenGL 和 Vulkan 下的光影接管及资源重载。精简光影环境下曾出现重载时退出，详见[测试记录](docs/TESTING.md)。26.4 已单独验证光影，尚未与 26.4 版 OE 同装验证。
 
 资源重载后会重建材质缓存。首次处理炫彩时可以在 `latest.log` 里搜索 `[OR-Fixes]`。如果服务器资源包更改了材质格式，部分效果可能需要适配。反馈时请附游戏版本、Iris 和 Sodium 版本、光影包名、图形后端和复现步骤，分享日志前请删去个人信息。
 
@@ -70,7 +70,7 @@ OR Fixes provides standalone Origin Realms client fixes from [OR+](https://githu
 
 ### Compatibility and reporting issues
 
-Missing tag recovery, zoom previews, single-slot drag, rapid pickup and tack fixes run only on `play.originrealms.com` and `spectrum.originrealms.com` on the default port. These fixes work without Origins Enhanced (OE) or Jade. On 26.3, shader handoff and resource reloads were tested with OE 1.12.3 on OpenGL and Vulkan. Shader tests on 26.4 ran without OE.
+Missing tag recovery, zoom previews, single-slot drag, rapid pickup and tack fixes run only on `play.originrealms.com` and `spectrum.originrealms.com` on the default port. These fixes work without Origins Enhanced (OE) or Jade. On 26.3, shader handoff and resource reloads were tested with OE 1.12.3 on OpenGL and Vulkan. See [test notes](docs/TESTING.md) for an intermittent exit during reloads in a minimal shader setup. Shader tests on 26.4 ran without OE.
 
 A resource reload rebuilds the material cache. Look for `[OR-Fixes]` in `latest.log` after viewing a finished item. Changes to the server pack’s material format may require an update. When reporting a problem, include your Minecraft, Iris and Sodium versions, shader pack, graphics backend and reproduction steps. Remove personal information from logs before sharing.
 
