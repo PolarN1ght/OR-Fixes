@@ -1,0 +1,216 @@
+diff --git a/finish/FinishRenderHelper.java b/finish/FinishRenderHelper.java
+--- a/finish/FinishRenderHelper.java
++++ b/finish/FinishRenderHelper.java
+@@ -195,7 +195,7 @@
+ 					if (viewPath && layerViewMatrix == null) {
+ 						layerPose = poseStack.last().copy();
+ 						layer.orfix$applyTransform(layerPose);
+-						layerModelView = RenderSystem.getModelViewMatrixCopy();
++						layerModelView = new Matrix4f(RenderSystem.getModelViewMatrix());
+ 						layerViewMatrix = new Matrix4f(layerModelView).mul(layerPose.pose());
+ 					}
+ 					baked = new ArrayList<>(quadsInGroup.size());
+@@ -368,7 +368,7 @@
+ 	 */
+ 	private static Matrix4f currentViewProjection(ItemDisplayContext displayContext) {
+ 		var minecraft = Minecraft.getInstance();
+-		var gameState = minecraft.gameRenderer.gameRenderState();
++		var gameState = minecraft.gameRenderer.getGameRenderState();
+ 		var cameraState = gameState.levelRenderState.cameraRenderState;
+ 		if (cameraState == null) {
+ 			return null;
+diff --git a/finish/FinishTextureCache.java b/finish/FinishTextureCache.java
+--- a/finish/FinishTextureCache.java
++++ b/finish/FinishTextureCache.java
+@@ -3,7 +3,7 @@
+ import com.mojang.blaze3d.buffers.Std140Builder;
+ import com.mojang.blaze3d.buffers.Std140SizeCalculator;
+ import com.mojang.blaze3d.systems.RenderSystem;
+-import com.mojang.blaze3d.GpuFormat;
++import com.mojang.blaze3d.textures.TextureFormat;
+ import com.mojang.blaze3d.buffers.GpuBuffer;
+ import com.mojang.blaze3d.buffers.GpuBufferSlice;
+ import com.mojang.blaze3d.systems.CommandEncoder;
+@@ -523,7 +523,7 @@
+ 		int height = Math.max(1, sprite.contents().height());
+ 		GpuDevice device = RenderSystem.getDevice();
+ 		GpuTexture texture = device.createTexture("OR Fixes finish sprite " + id, 15,
+-			GpuFormat.RGBA8_UNORM, width, height, 1, 1);
++			TextureFormat.RGBA8, width, height, 1, 1);
+ 		GpuTextureView view = device.createTextureView(texture);
+ 		GpuSampler sampler = RenderSystem.getSamplerCache().getSampler(AddressMode.CLAMP_TO_EDGE,
+ 			AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, true);
+@@ -582,7 +582,7 @@
+ 		}
+ 		Minecraft minecraft = Minecraft.getInstance();
+ 		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+-		Camera camera = minecraft.gameRenderer.mainCamera();
++		Camera camera = minecraft.gameRenderer.getMainCamera();
+ 		Matrix4f projection = new Matrix4f().ortho2D(0.0F, targetWidth, 0.0F, targetHeight);
+ 		Matrix4f spriteMatrix = new Matrix4f()
+ 			.translation(x, y, 0.0F)
+@@ -590,7 +590,7 @@
+ 		Matrix4f modelView = new Matrix4f();
+ 		if (view != null) {
+ 			// 视角路径下 fsh 的 normalDir 会读 ModelViewMat；它必须是本帧物品提交时的真实矩阵。
+-			modelView.set(RenderSystem.getModelViewMatrixCopy());
++			modelView.set(new Matrix4f(RenderSystem.getModelViewMatrix()));
+ 		} else if (camera.isInitialized()) {
+ 			modelView.rotation(camera.rotation().conjugate(new Quaternionf()));
+ 		}
+@@ -625,7 +625,7 @@
+ 			RenderSystem.bindDefaultUniforms(pass);
+ 			pass.bindTexture("Sampler0", sourceView, sourceSampler);
+ 			pass.setUniform("OeFinishBakeInfo", bakeInfo);
+-			pass.draw(6, 1, 0, 0);
++			pass.draw(0, 6);
+ 		}
+ 	}
+ 
+@@ -672,7 +672,7 @@
+ 		// 每个槽位约 320px，8192 的图集能放 25x25 ≈ 625 个，够服务器现有漆面数量。
+ 		// 9.1.6 起视角 finish 要每面独立槽位，4096（~144 槽）在长时间游玩/翻看外观时会被用满；
+ 		// 4K 窗口下 desired 本来就是 8192，之前的上限误把它压回 4096。
+-		int cap = Math.min(8192, RenderSystem.getDevice().getDeviceInfo().limits().maxTextureSize());
++		int cap = Math.min(8192, RenderSystem.getDevice().getMaxTextureSize());
+ 		return Math.clamp(desired, 2048, cap);
+ 	}
+ 
+diff --git a/finish/Texture263.java b/finish/Texture263.java
+--- a/finish/Texture263.java
++++ b/finish/Texture263.java
+@@ -2,14 +2,13 @@
+ 
+ import com.mojang.blaze3d.platform.NativeImage;
+ import com.mojang.blaze3d.systems.RenderSystem;
+-import com.mojang.blaze3d.GpuFormat;
++import com.mojang.blaze3d.textures.TextureFormat;
+ import com.mojang.blaze3d.systems.CommandEncoder;
+ import com.mojang.blaze3d.systems.RenderPass;
+ import com.mojang.blaze3d.pipeline.*;
+ import com.mojang.blaze3d.shaders.UniformType;
+ import com.mojang.blaze3d.textures.*;
+ import com.orrecipebookfix.OrRecipeBookFix;
+-import java.util.Optional;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.texture.*;
+ import net.minecraft.resources.Identifier;
+@@ -26,11 +25,9 @@
+ 				library ? "pipeline/finish_bake" : "pipeline/finish_bake_legacy"))
+ 			.withVertexShader(Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID, "core/oe_finish_blaze"))
+ 			.withFragmentShader(Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID, "core/oe_finish_blaze"))
+-			.withBindGroupLayout(BindGroupLayout.builder()
+-				.withSampler("Sampler0")
+-				.withUniform("OeFinishBakeInfo", UniformType.UNIFORM_BUFFER)
+-				.build())
+-			.withColorTargetState(0, ColorTargetState.DEFAULT);
++			.withSampler("Sampler0")
++			.withUniform("OeFinishBakeInfo", UniformType.UNIFORM_BUFFER)
++			.withColorTargetState(ColorTargetState.DEFAULT);
+ 		if (library) {
+ 			builder.withShaderDefine("ORQOL_FINISH_LIBRARY");
+ 		}
+@@ -42,7 +39,7 @@
+ 	}
+ 
+ 	public RenderPass begin(CommandEncoder encoder, GpuTextureView target) {
+-		return encoder.createRenderPass(() -> "OR Fixes finish render", target, Optional.empty());
++		return encoder.createRenderPass(() -> "OR Fixes finish render", target, java.util.OptionalInt.empty());
+ 	}
+ 
+ 	public GpuTextureView registerAtlas(Identifier id, int width, int height) {
+@@ -72,7 +69,7 @@
+ 
+ 	private static final class FinishAtlasTexture extends AbstractTexture {
+ 		private FinishAtlasTexture(int width, int height) {
+-			this.texture = RenderSystem.getDevice().createTexture("OR Fixes finish atlas", 15, GpuFormat.RGBA8_UNORM,
++			this.texture = RenderSystem.getDevice().createTexture("OR Fixes finish atlas", 15, TextureFormat.RGBA8,
+ 				width, height, 1, 1);
+ 			this.textureView = RenderSystem.getDevice().createTextureView(this.texture);
+ 			// 放大用 NEAREST：烘焙时贴图会被放大若干倍写进图集，LINEAR 放大再把像素细节抹平，
+@@ -80,7 +77,7 @@
+ 			this.sampler = RenderSystem.getSamplerCache().getSampler(
+ 				AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR,
+ 				FilterMode.NEAREST, true);
+-			RenderSystem.getDevice().createCommandEncoder().clearColorTexture(this.texture, new Vector4f());
++			RenderSystem.getDevice().createCommandEncoder().clearColorTexture(this.texture, 0);
+ 		}
+ 	}
+ }
+diff --git a/mixin/InventoryDragMixin.java b/mixin/InventoryDragMixin.java
+--- a/mixin/InventoryDragMixin.java
++++ b/mixin/InventoryDragMixin.java
+@@ -51,7 +51,7 @@
+ 		var client = Minecraft.getInstance();
+ 		var player = client.player;
+ 		var menu = screen.getMenu();
+-		if (player == null || client.gui.screen() != screen || player.containerMenu != menu
++		if (player == null || client.screen != screen || player.containerMenu != menu
+ 			|| !OriginServer.connected()) return false;
+ 
+ 		if (slot.index < 0 || slot.index >= menu.slots.size() || menu.getSlot(slot.index) != slot) return false;
+diff --git a/mixin/PickupSyncMixin.java b/mixin/PickupSyncMixin.java
+--- a/mixin/PickupSyncMixin.java
++++ b/mixin/PickupSyncMixin.java
+@@ -14,14 +14,14 @@
+ public abstract class PickupSyncMixin {
+ 	@Inject(method = "handleContainerSetSlot", at = @At("RETURN"))
+ 	private void orfix$slotApplied(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+-		if (Minecraft.getInstance().gui.screen() instanceof PickupEcho.View view) {
++		if (Minecraft.getInstance().screen instanceof PickupEcho.View view) {
+ 			view.orfix$afterInventorySync(packet);
+ 		}
+ 	}
+ 
+ 	@Inject(method = {"handleContainerContent", "handleSetCursorItem", "handleSetPlayerInventory"}, at = @At("RETURN"))
+ 	private void orfix$inventoryApplied(CallbackInfo ci) {
+-		if (Minecraft.getInstance().gui.screen() instanceof PickupEcho.View view) {
++		if (Minecraft.getInstance().screen instanceof PickupEcho.View view) {
+ 			view.orfix$afterInventorySync(null);
+ 		}
+ 	}
+diff --git a/render/CaptureNetPreview.java b/render/CaptureNetPreview.java
+--- a/render/CaptureNetPreview.java
++++ b/render/CaptureNetPreview.java
+@@ -91,7 +91,7 @@
+ 		if (model == null) return null;
+ 		if (model.vanilla() != null) return vanilla(mc, model.vanilla(), mob);
+ 		var state = new ItemDisplayEntityRenderState();
+-		state.entityType = EntityTypes.ITEM_DISPLAY;
++		state.entityType = EntityType.ITEM_DISPLAY;
+ 		state.lightCoords = LightCoordsUtil.FULL_BRIGHT;
+ 		if (!model.assemble(mc, state.item)) return null;
+ 		var box = state.item.getModelBoundingBox();
+diff --git a/render/TokenTryOn.java b/render/TokenTryOn.java
+--- a/render/TokenTryOn.java
++++ b/render/TokenTryOn.java
+@@ -16,7 +16,7 @@
+ import net.minecraft.server.packs.resources.ResourceManager;
+ import net.minecraft.util.LightCoordsUtil;
+ import net.minecraft.util.Util;
+-import net.minecraft.world.entity.EntityTypes;
++import net.minecraft.world.entity.EntityType;
+ import net.minecraft.world.item.ItemDisplayContext;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.phys.Vec3;
+@@ -88,7 +88,7 @@
+ 	private static PictureInPictureRenderState pose(Minecraft mc, Outfit outfit, PictureInPictureRenderState box,
+ 			int size, float seconds) {
+ 		var avatar = new PreviewAvatar();
+-		avatar.entityType = EntityTypes.PLAYER;
++		avatar.entityType = EntityType.PLAYER;
+ 		avatar.skin = mc.player.getSkin();
+ 		avatar.showCape = false;
+ 		avatar.boundingBoxHeight = 1.8f;
+diff --git a/compat/projection/ProjectionPlacement.java b/compat/projection/ProjectionPlacement.java
+--- a/compat/projection/ProjectionPlacement.java
++++ b/compat/projection/ProjectionPlacement.java
+@@ -247,7 +247,7 @@
+ 	}
+ 
+ 	public static Result act(Minecraft mc,BlockPos pos,BlockState desired,boolean bp,boolean place) {
+-		if (mc==null || mc.player==null || mc.gameMode==null || mc.level==null || mc.gui!=null && mc.gui.screen()!=null ||
++		if (mc==null || mc.player==null || mc.gameMode==null || mc.level==null || mc.screen!=null ||
+ 				!ProjectionMaterials.mapped(desired)) return Result.NO_SPOT;
+ 		LocalPlayer player=mc.player;
+ 		if (player.isSpectator() || player.containerMenu!=player.inventoryMenu || player.inventoryMenu==null ||

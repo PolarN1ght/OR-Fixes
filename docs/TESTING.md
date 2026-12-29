@@ -1,5 +1,33 @@
 # 验证记录 · Test notes
 
+## 1.4.0 · 2026-12-30 · [更新说明 / Release notes](releases/1.4.0.md)
+
+四个客户端均用同一个 JAR 和对应的 [Origins Enhanced 1.12.3](https://modrinth.com/mod/origin-enhanced/versions) 做了本地联测。下表中的游戏版本链接指向 OE 的实际测试文件，已核对 SHA-512。下方 1.3.0 的同装范围仅描述当时的结果。
+
+Each game version links to the exact OE download used for the local tests. The SHA-512 hashes matched the published files. One OR Fixes JAR supports all four versions. This matrix supersedes the earlier limits on 26.4 testing.
+
+| Minecraft / OE | Fabric API | Iris | Sodium | Jade | REI | BuildPrint | Litematica / MaLiLib | 光影 / Shaders |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [26.1.2](https://modrinth.com/mod/origin-enhanced/version/Fog3lquF) | 0.155.5 | 1.11.4 | 0.9.2 | 26.1.11 | 26.1.819 | 0.5.0+26.1 | 0.27.16 / 0.28.14 | OpenGL |
+| [26.2](https://modrinth.com/mod/origin-enhanced/version/mgBnTrMZ) | 0.161.2 | 1.11.4 | 0.9.2 | 26.2.11 | 26.2.820 | 0.5.0+26.2 | 0.28.10 / 0.29.8 | OpenGL |
+| [26.3](https://modrinth.com/mod/origin-enhanced/version/TS8SPG3W) | 0.170.0 | 1.12.3 | 0.9.4 | 26.3.5 | 26.3.825 | 0.5.0+26.3 | 0.29.3 / 0.30.4 | OpenGL / Vulkan |
+| [26.4](https://modrinth.com/mod/origin-enhanced/version/lb4QZQGY) | 0.170.1 | 1.12.5 | 0.9.4 | 26.4.3 | 26.4.827 | 0.5.0+26.4 | 0.30.3 / 0.31.2 | OpenGL / Vulkan |
+
+### 本地验证
+
+- **构建和启动**　JDK 25、Fabric Loader 0.20.1。Gradle 和本地 Python 构建都通过配方 6,009 项、物品身份与地址 15 项、炫彩 75 项、马具 14 项，共 6,113 项。四版分别启动基础客户端与上表中的联动组合。联动组合另含 Item Zoomer 2.4.0（26.4 为 beta），检查了 35 个联动类与投影接口、Jade 图标模型加载。JEI 的悬停预览沿用既有实现，本轮浏览器测试使用 REI。
+- **OE 与光影**　使用 Java 25.0.5、Complementary Unbound r5.7.1、本地起源服包的着色器函数和样本。宝箱、发光宝箱和气泡每个只提交一次绘制，两个普通样本仍各进入 OE 一次。测了 16 种动态效果、6 种视角效果、29 组石材共 174 个雕像部件和 3 种半透明罐壁。表中的 6 组游戏版本与渲染后端各完成 18 组交换绘制顺序的像素对照，共 108 组。关闭光影后，四版的五个样本各进入 OE 一次。26.1.2 和 26.2 的 OpenGL、26.3 的 Vulkan、26.4 的 OpenGL 和 Vulkan 各有连续三次重载通过的记录。26.4 的 Vulkan 通过组在绘制和重载间留有间隔。26.3 OpenGL 限制测试进程可用处理器为 2 后，在 OE 和全部联动模组同装下也连续重载 3 次通过。移除 OR Fixes 的对照组有连续 3 次重载通过的记录，单次通过不能排除偶发问题。
+- **物品识别与投影**　四版各做 38 项隔离回放。加载本地资源包后识别到 998 个方块状态、2,147 个家具模型和 61 个生物种类。投影表含 798 个状态、536 个物品 ID、274 个可旋转状态。核对枫木名称与图标、REI 比较、哈希和通配行为，并对 776 个有映射的音符盒状态分别调换库存顺序做了 1,552 组测试。
+- **放置与取材**　用实际投影模组和模拟玩家、背包、容器及网络回放。BuildPrint 从背包换入枫木，只发起一次 X 轴放置。分别检查潜影盒预览、菜单、混放纸张与自定义材料、错误容器、光标有物品和请求清理。Litematica 两种轻松放置路径核对了取材、换槽与轴向。换槽取消、缺材料、目标被占用、非起源服务器和卸载资源包均做了检查。尚未在实服验证点击回执、潜影盒开合与回收、家具和生物外观。
+- **限制**　26.2 的 Vulkan 测试未激活 Iris 光影，关闭光影的交接测试通过。26.1.2 和 26.2 使用 OpenGL、Iris 1.11.4 与 Sodium 0.9.2，加载器会拒绝这版 Iris 搭配 Sodium 0.9.4。测试机为 Windows 11、AMD Radeon RX 7900 XTX。26.3 加载资源时和 26.4 Vulkan 绘制后立即重载时出现过原生退出，根因未确定。若遇到此情况，建议重启游戏切换资源包。
+
+### Local verification
+
+- Both build paths passed 6,113 checks. The standalone and combined clients were exercised separately. Item Zoomer 2.4.0 (beta for 26.4) was included with REI. JEI preview code was retained. This round used REI for browser checks.
+- With Complementary Unbound r5.7.1, affected samples drew once each. Ordinary items reached OE, as did all five samples with shaders off. Checks covered animated finishes, view-dependent shading, 174 statue parts in 29 palettes and three types of glass. All six game and shader backend combinations passed 18 paired pixel comparisons each.
+- Each version passed 38 offline checks with real companion mods and simulated player, inventory, container and network state. These included Jade names and icons, REI identity, 1,552 inventory order comparisons, BuildPrint selection and shulker filtering, both Litematica Easy Place paths, placement direction, cancelled swaps and occupied targets. Live server responses, box handling and in-world appearance still need verification.
+- The 26.2 Vulkan run used the vanilla rendering pipeline. Use OpenGL and the Iris and Sodium versions in the table on the two earlier clients. On this AMD test machine, resource loading on 26.3 and immediate Vulkan reloads on 26.4 occasionally caused native exits. With the test JVM limited to two processors, 26.3 OpenGL passed three reloads with OE and all companion mods. A control run without OR Fixes also passed. The cause remains unknown. Restarting the game to change packs is a workaround.
+
 ## 1.3.0 · 2026-12-30 · Minecraft 26.3 / 26.4
 
 - 同一个 Fabric 客户端 JAR，JDK 25、Loader 0.20.1。Gradle 配方书 6009 项、身份 15 项、炫彩 75 项、马具 14 项。新增近白色装饰标记回归。

@@ -10,16 +10,21 @@
 	"license": "MIT",
 	"environment": "client",
 	"entrypoints": {
+		"jade": ["com.orrecipebookfix.JadeEntrypoint"],
 		"client": [
 			"com.orrecipebookfix.OrRecipeBookFixClient"
 		]
 	},
 	"mixins": [
-		"or-recipebook-fix.mixins.json"
+		"or-recipebook-fix.mixins.json",
+		"or-recipebook-fix.mc261.mixins.json",
+		"or-recipebook-fix.mc262.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": [
+			"26.1.2",
+			"~26.2",
 			"~26.3",
 			"~26.4"
 		],

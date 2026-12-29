@@ -1,0 +1,13 @@
+{
+  "config.jade.plugin_or_recipebook_fix.custom_block_name": "Origin Realms block names and icons",
+  "config.jade.plugin_or_recipebook_fix.custom_entity_name": "Origin Realms entity and furniture names",
+  "or_recipebook_fix.litematica.axis.x": "East–west (X axis)",
+  "or_recipebook_fix.litematica.axis.y": "Vertical (Y axis)",
+  "or_recipebook_fix.litematica.axis.z": "North–south (Z axis)",
+  "or_recipebook_fix.litematica.facing.up": "Facing up",
+  "or_recipebook_fix.litematica.facing.down": "Facing down",
+  "or_recipebook_fix.litematica.facing.east": "Facing east",
+  "or_recipebook_fix.litematica.facing.west": "Facing west",
+  "or_recipebook_fix.litematica.facing.north": "Facing north",
+  "or_recipebook_fix.litematica.facing.south": "Facing south"
+}

@@ -1,0 +1,552 @@
+diff --git a/finish/FinishRenderHelper.java b/finish/FinishRenderHelper.java
+--- a/finish/FinishRenderHelper.java
++++ b/finish/FinishRenderHelper.java
+@@ -18,7 +18,6 @@
+ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+ import net.minecraft.client.resources.model.geometry.BakedQuad;
+ import net.minecraft.client.resources.model.geometry.BakedQuad.MaterialInfo;
+-import net.minecraft.client.resources.model.geometry.ItemQuads;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.util.Mth;
+ import net.minecraft.world.item.ItemDisplayContext;
+@@ -129,7 +128,7 @@
+ 		boolean perspective = RenderSystem.getProjectionType() == ProjectionType.PERSPECTIVE;
+ 		for (int i = 0; i < activeLayers; i++) {
+ 			FinishLayerAccessor layer = (FinishLayerAccessor) layers[i];
+-			List<BakedQuad> quads = layer.orfix$quads().all();
++			List<BakedQuad> quads = layer.orfix$quads();
+ 			if (layer.orfix$specialRenderer() != null || quads.isEmpty()) {
+ 				return null;
+ 			}
+@@ -173,7 +172,7 @@
+ 			for (Map.Entry<FinishGroupKey, List<BakedQuad>> entry : finishQuads.entrySet()) {
+ 				FinishGroupKey group = entry.getKey();
+ 				int finishId = group.marker().finishId();
+-				// 烘焙参数使用 DynamicGpuDataStorageMapped，不需要等待 fence，
++				// 烘焙参数使用 DynamicUniformStorage，不需要等待 fence，
+ 				// 因此 GUI/HUD 与世界都可以当场烘焙，不需要延迟登记。
+ 				FinishTextureCache.AtlasSample sample = FinishTextureCache.INSTANCE.resolveAnimated(
+ 					group.sprite(), finishId, null, 1.0F);
+@@ -270,7 +269,7 @@
+ 		try {
+ 			layer.orfix$applyTransform(poseStack.last());
+ 			collector.submitItem(poseStack, displayContext, packedLight, packedOverlay, outlineColor, tints,
+-				ItemQuads.split(quads), layer.orfix$foilType());
++				quads, layer.orfix$foilType());
+ 		} finally {
+ 			poseStack.popPose();
+ 		}
+@@ -333,9 +332,8 @@
+ 
+ 	private static MaterialInfo finishMaterial(MaterialInfo material, Identifier texture) {
+ 		return new MaterialInfo(material.sprite(), material.layer(),
+-			RenderTypes.itemTranslucent(texture), RenderTypes.itemTranslucentGlint(texture),
+-			RenderTypes.itemTranslucentGlintSpecial(texture), -1,
+-			material.shadeDirectionOverride(), material.lightEmission());
++			RenderTypes.itemTranslucent(texture), -1,
++			material.shade(), material.lightEmission());
+ 	}
+ 
+ 	private static long remapUv(long packedUv, TextureAtlasSprite sprite, float uRange, float vRange,
+@@ -388,17 +386,17 @@
+ 			float hurt = entity.hurtTime;
+ 			if (entity.isDeadOrDying) {
+ 				float duration = Math.min(entity.deathTime, 20.0F);
+-				bobStack.rotateDegrees(Axis.ZP, 40.0F - 8000.0F / (duration + 200.0F));
++				bobStack.mulPose(Axis.ZP.rotationDegrees(40.0F - 8000.0F / (duration + 200.0F)));
+ 			}
+ 			if (!(hurt < 0.0F)) {
+ 				hurt /= entity.hurtDuration;
+ 				hurt = Mth.sin(hurt * hurt * hurt * hurt * (float) Math.PI);
+ 				float hurtDir = entity.hurtDir;
+-				bobStack.rotateDegrees(Axis.YP, -hurtDir);
++				bobStack.mulPose(Axis.YP.rotationDegrees(-hurtDir));
+ 				float tiltAmount = (float)(-hurt * 14.0
+ 					* gameState.optionsRenderState.damageTiltStrength);
+-				bobStack.rotateDegrees(Axis.ZP, tiltAmount);
+-				bobStack.rotateDegrees(Axis.YP, hurtDir);
++				bobStack.mulPose(Axis.ZP.rotationDegrees(tiltAmount));
++				bobStack.mulPose(Axis.YP.rotationDegrees(hurtDir));
+ 			}
+ 		}
+ 		if (gameState.optionsRenderState.bobView && entity.isPlayer) {
+@@ -408,20 +406,23 @@
+ 				Mth.sin(walk * (float) Math.PI) * bob * 0.5F,
+ 				-Math.abs(Mth.cos(walk * (float) Math.PI) * bob),
+ 				0.0F);
+-			bobStack.rotateDegrees(Axis.ZP, Mth.sin(walk * (float) Math.PI) * bob * 3.0F);
+-			bobStack.rotateDegrees(Axis.XP,
+-				Math.abs(Mth.cos(walk * (float) Math.PI - 0.2F) * bob) * 5.0F);
++			bobStack.mulPose(Axis.ZP.rotationDegrees(Mth.sin(walk * (float) Math.PI) * bob * 3.0F));
++			bobStack.mulPose(Axis.XP.rotationDegrees(Math.abs(Mth.cos(walk * (float) Math.PI - 0.2F) * bob) * 5.0F));
+ 		}
+ 		projection.mul(bobStack.last().pose());
+-		var playerState = gameState.levelRenderState.playerRenderState;
++		var player = minecraft.player;
++		if (player == null) return projection;
++		float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
++		var spin = (com.orrecipebookfix.mixin.SpinAccessor) minecraft.gameRenderer;
+ 		float screenEffectScale = gameState.optionsRenderState.screenEffectScale;
+-		float spinning = Math.max(playerState.portalEffectIntensity, playerState.nauseaEffectIntensity)
++		float spinning = Math.max(Mth.lerp(partial, player.oPortalEffectIntensity, player.portalEffectIntensity),
++			player.getEffectBlendFactor(net.minecraft.world.effect.MobEffects.NAUSEA, partial))
+ 			* (screenEffectScale * screenEffectScale);
+ 		if (spinning > 0.0F) {
+ 			float skew = 5.0F / (spinning * spinning + 5.0F) - spinning * 0.04F;
+ 			skew *= skew;
+ 			Vector3f axis = new Vector3f(0.0F, Mth.SQRT_OF_TWO / 2.0F, Mth.SQRT_OF_TWO / 2.0F);
+-			float angle = playerState.spinningEffectAngle * (float) (Math.PI / 180.0);
++			float angle = (spin.orfix$time() + spin.orfix$speed() * partial) * (float) (Math.PI / 180.0);
+ 			projection.rotate(angle, axis);
+ 			projection.scale(1.0F / skew, 1.0F, 1.0F);
+ 			projection.rotate(-angle, axis);
+diff --git a/finish/FinishTextureCache.java b/finish/FinishTextureCache.java
+--- a/finish/FinishTextureCache.java
++++ b/finish/FinishTextureCache.java
+@@ -3,23 +3,23 @@
+ import com.mojang.blaze3d.buffers.Std140Builder;
+ import com.mojang.blaze3d.buffers.Std140SizeCalculator;
+ import com.mojang.blaze3d.systems.RenderSystem;
+-import com.mojang.renderpearl.api.GpuFormat;
+-import com.mojang.renderpearl.api.buffers.GpuBuffer;
+-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+-import com.mojang.renderpearl.api.commands.CommandEncoder;
+-import com.mojang.renderpearl.api.commands.RenderPass;
+-import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+-import com.mojang.renderpearl.api.device.GpuDevice;
+-import com.mojang.renderpearl.api.textures.AddressMode;
+-import com.mojang.renderpearl.api.textures.GpuSampler;
+-import com.mojang.renderpearl.api.textures.GpuTexture;
+-import com.mojang.renderpearl.api.textures.GpuTextureView;
+-import com.mojang.renderpearl.api.textures.FilterMode;
++import com.mojang.blaze3d.GpuFormat;
++import com.mojang.blaze3d.buffers.GpuBuffer;
++import com.mojang.blaze3d.buffers.GpuBufferSlice;
++import com.mojang.blaze3d.systems.CommandEncoder;
++import com.mojang.blaze3d.systems.RenderPass;
++import com.mojang.blaze3d.pipeline.RenderPipeline;
++import com.mojang.blaze3d.systems.GpuDevice;
++import com.mojang.blaze3d.textures.AddressMode;
++import com.mojang.blaze3d.textures.GpuSampler;
++import com.mojang.blaze3d.textures.GpuTexture;
++import com.mojang.blaze3d.textures.GpuTextureView;
++import com.mojang.blaze3d.textures.FilterMode;
+ import com.orrecipebookfix.OrRecipeBookFix;
+ import net.minecraft.client.Camera;
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.client.renderer.DynamicGpuDataStorage.DynamicGpuData;
+-import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
++import net.minecraft.client.renderer.DynamicUniformStorage.DynamicUniform;
++import net.minecraft.client.renderer.DynamicUniformStorage;
+ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.util.Mth;
+@@ -139,16 +139,9 @@
+ 	private final Map<Identifier, CopyTexture> spriteCopies = new HashMap<>();
+ 	private final Set<ContentKey> pendingBakes = new HashSet<>();
+ 	private final Set<ContentKey> failed = new HashSet<>();
+-	/**
+-	 * 烘焙参数存储。
+-	 *
+-	 * <p>不能用 {@code MappableRingBuffer}：它的 {@code currentBuffer()} 会等 GPU fence，
+-	 * 而 26.3 + Iris 下在实体/物品提交期间等 fence 会抛
+-	 * "Cannot wait on a fence for the current submit"（Origins Enhanced 1.12.0 就是这样崩的）。
+-	 * 1.12.2 官方改成 {@code DynamicGpuDataStorageMapped}，这里直接跟进它的做法。
+-	 */
+-	private final DynamicGpuDataStorageMapped<BakeInfo> bakeInfoStorage =
+-		new DynamicGpuDataStorageMapped<>("OR Fixes finish bake UBO", BAKE_UBO_SIZE, 128, 16);
++	// Blaze3D allocates dynamic uniform slices and rotates them at the end of each frame.
++	private final DynamicUniformStorage<BakeInfo> bakeInfoStorage =
++		new DynamicUniformStorage<>("OR Fixes finish bake UBO", BAKE_UBO_SIZE, 128);
+ 	private GpuTextureView atlasTexture;
+ 	private int atlasWidth;
+ 	private int atlasHeight;
+@@ -577,7 +570,7 @@
+ 			FinishFace face, FinishView view) {
+ 		// 在创建渲染通道及写入 UBO 前获取管线。仅编译/加载失败停用整条管线，
+ 		// 单一贴图或绘制错误仍走各槽位原有的回退逻辑。
+-		CompiledRenderPipeline compiled;
++		RenderPipeline compiled;
+ 		try {
+ 			if (bakePipeline == null) bakePipeline = useLibrary();
+ 			compiled = TextureBridge.INSTANCE.compile(bakePipeline);
+@@ -623,14 +616,14 @@
+ 			patchUSpan = face.uSpan();
+ 			patchVSpan = face.vSpan();
+ 		}
+-		GpuBufferSlice bakeInfo = bakeInfoStorage.writeData(new BakeInfo(projection, spriteMatrix,
++		GpuBufferSlice bakeInfo = bakeInfoStorage.writeUniform(new BakeInfo(projection, spriteMatrix,
+ 			modelView, uScale, vScale, uOffset, vOffset, finishId,
+ 			faceM00, faceM01, faceT0, faceM10, faceM11, faceT1,
+ 			patchU0, patchV0, patchUSpan, patchVSpan, view));
+ 		try (RenderPass pass = TextureBridge.INSTANCE.begin(encoder, target)) {
+ 			pass.setPipeline(compiled);
+ 			RenderSystem.bindDefaultUniforms(pass);
+-			pass.setUniform("Sampler0", sourceView, sourceSampler);
++			pass.bindTexture("Sampler0", sourceView, sourceSampler);
+ 			pass.setUniform("OeFinishBakeInfo", bakeInfo);
+ 			pass.draw(6, 1, 0, 0);
+ 		}
+@@ -644,7 +637,7 @@
+ 			float uScale, float vScale, float uOffset, float vOffset, float finishId,
+ 			float faceM00, float faceM01, float faceT0, float faceM10, float faceM11, float faceT1,
+ 			float patchU0, float patchV0, float patchUSpan, float patchVSpan, FinishView view)
+-			implements DynamicGpuData {
++			implements DynamicUniform {
+ 		@Override
+ 		public void write(java.nio.ByteBuffer buffer) {
+ 			Std140Builder.intoBuffer(buffer)
+diff --git a/finish/FurnitureGlass.java b/finish/FurnitureGlass.java
+--- a/finish/FurnitureGlass.java
++++ b/finish/FurnitureGlass.java
+@@ -1,11 +1,11 @@
+ package com.orrecipebookfix.finish;
+ 
++import java.util.List;
+ import com.orrecipebookfix.mixin.finish.FinishLayerAccessor;
+ import com.orrecipebookfix.mixin.finish.FinishStateAccessor;
+ import net.minecraft.client.renderer.item.ItemStackRenderState;
+ import net.minecraft.client.renderer.rendertype.RenderTypes;
+ import net.minecraft.client.resources.model.geometry.BakedQuad;
+-import net.minecraft.client.resources.model.geometry.ItemQuads;
+ import net.minecraft.resources.Identifier;
+ 
+ import java.util.ArrayList;
+@@ -18,7 +18,7 @@
+ 		"custom/furniture/halloween/organ_jar_fluid");
+ 	// OR 将纹理 alpha 252 解码为 0.75。光影直接乘顶点色，252/255 × 194/255 ≈ 0.752。
+ 	private static final int GLASS_ALPHA = Math.round(0.75f * 255 * 255 / 252);
+-	private record Cache(ItemQuads source, ItemQuads glass) {}
++	private record Cache(List<BakedQuad> source, List<BakedQuad> glass) {}
+ 	private static final Cache[] CACHE = new Cache[3];
+ 
+ 	private FurnitureGlass() {}
+@@ -32,21 +32,23 @@
+ 		for (int i = 0; i < access.orfix$activeLayerCount(); i++) {
+ 			var layer = access.orfix$layers()[i];
+ 			var data = (FinishLayerAccessor) layer;
+-			if (data.orfix$specialRenderer() != null || data.orfix$quads().all().isEmpty()
++			if (data.orfix$specialRenderer() != null || data.orfix$quads().isEmpty()
+ 					|| (data.orfix$tintLayers() != null && data.orfix$tintLayers().size() > 1)) continue;
+ 			var source = data.orfix$quads();
+-			// 同一模型的展示实体共用烘焙结果。资源重载后对象身份改变，自然失效。
++			// Older clients reuse the layer list. Cache only immutable snapshots.
+ 			Cache current = CACHE[slot];
+-			if (current == null || current.source != source) {
+-				current = new Cache(source, remap(source, slot));
++			if (current == null || !current.source.equals(source)) {
++				var original = List.copyOf(source);
++				current = new Cache(original, remap(original, slot));
+ 				CACHE[slot] = current;
+ 			}
+-			if (current.glass == source) continue;
++			if (current.glass == current.source) continue;
+ 			// 罐壁和气泡共用 tint 0。保留气泡原色，纸模型没有 tint 时补白色。
+ 			var colors = layer.tintLayers();
+ 			if (colors.isEmpty()) colors.add(-1);
+ 			colors.add(glassColor(colors.getInt(0)));
+-			layer.setQuads(current.glass);
++			source.clear();
++			source.addAll(current.glass);
+ 		}
+ 	}
+ 
+@@ -72,8 +74,8 @@
+ 		};
+ 	}
+ 
+-	static ItemQuads remap(ItemQuads source, int slot) {
+-		var all = source.all();
++	static List<BakedQuad> remap(List<BakedQuad> source, int slot) {
++		var all = source;
+ 		ArrayList<BakedQuad> copy = null;
+ 		for (int i = 0; i < all.size(); i++) {
+ 			var q = all.get(i);
+@@ -82,11 +84,10 @@
+ 			if (copy == null) copy = new ArrayList<>(all);
+ 			var atlas = m.sprite().atlasLocation();
+ 			var glass = new BakedQuad.MaterialInfo(m.sprite(), m.layer(),
+-				RenderTypes.itemTranslucent(atlas), RenderTypes.itemTranslucentGlint(atlas),
+-				RenderTypes.itemTranslucentGlintSpecial(atlas), 1, m.shadeDirectionOverride(), m.lightEmission());
++				RenderTypes.itemTranslucent(atlas), 1, m.shade(), m.lightEmission());
+ 			copy.set(i, new BakedQuad(q.position0(), q.position1(), q.position2(), q.position3(),
+ 				q.packedUV0(), q.packedUV1(), q.packedUV2(), q.packedUV3(), q.direction(), glass));
+ 		}
+-		return copy == null ? source : ItemQuads.split(copy);
++		return copy == null ? source : copy;
+ 	}
+ }
+diff --git a/finish/Texture263.java b/finish/Texture263.java
+--- a/finish/Texture263.java
++++ b/finish/Texture263.java
+@@ -2,11 +2,12 @@
+ 
+ import com.mojang.blaze3d.platform.NativeImage;
+ import com.mojang.blaze3d.systems.RenderSystem;
+-import com.mojang.renderpearl.api.GpuFormat;
+-import com.mojang.renderpearl.api.commands.CommandEncoder;
+-import com.mojang.renderpearl.api.commands.RenderPass;
+-import com.mojang.renderpearl.api.pipeline.*;
+-import com.mojang.renderpearl.api.textures.*;
++import com.mojang.blaze3d.GpuFormat;
++import com.mojang.blaze3d.systems.CommandEncoder;
++import com.mojang.blaze3d.systems.RenderPass;
++import com.mojang.blaze3d.pipeline.*;
++import com.mojang.blaze3d.shaders.UniformType;
++import com.mojang.blaze3d.textures.*;
+ import com.orrecipebookfix.OrRecipeBookFix;
+ import java.util.Optional;
+ import net.minecraft.client.Minecraft;
+@@ -23,21 +24,21 @@
+ 		var builder = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+ 			.withLocation(Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID,
+ 				library ? "pipeline/finish_bake" : "pipeline/finish_bake_legacy"))
+-			.withVertexShader(Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID, "core/oe_finish_bake"))
+-			.withFragmentShader(Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID, "core/oe_finish_bake"))
++			.withVertexShader(Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID, "core/oe_finish_blaze"))
++			.withFragmentShader(Identifier.fromNamespaceAndPath(OrRecipeBookFix.MOD_ID, "core/oe_finish_blaze"))
+ 			.withBindGroupLayout(BindGroupLayout.builder()
+-				.withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
++				.withSampler("Sampler0")
+ 				.withUniform("OeFinishBakeInfo", UniformType.UNIFORM_BUFFER)
+ 				.build())
+-			.withColorTargetState(ColorTargetState.DEFAULT);
++			.withColorTargetState(0, ColorTargetState.DEFAULT);
+ 		if (library) {
+ 			builder.withShaderDefine("ORQOL_FINISH_LIBRARY");
+ 		}
+ 		return builder.build();
+ 	}
+ 
+-	public CompiledRenderPipeline compile(boolean library) {
+-		return RenderSystem.getCompiledPipeline(library ? LIBRARY_PIPELINE : LEGACY_PIPELINE);
++	public RenderPipeline compile(boolean library) {
++		return library ? LIBRARY_PIPELINE : LEGACY_PIPELINE;
+ 	}
+ 
+ 	public RenderPass begin(CommandEncoder encoder, GpuTextureView target) {
+diff --git a/finish/TextureBridge.java b/finish/TextureBridge.java
+--- a/finish/TextureBridge.java
++++ b/finish/TextureBridge.java
+@@ -1,31 +1,20 @@
+ package com.orrecipebookfix.finish;
+ 
+ import com.mojang.blaze3d.platform.NativeImage;
+-import com.mojang.renderpearl.api.commands.CommandEncoder;
+-import com.mojang.renderpearl.api.commands.RenderPass;
+-import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+-import com.mojang.renderpearl.api.textures.GpuTextureView;
+-import com.orrecipebookfix.Version;
++import com.mojang.blaze3d.systems.CommandEncoder;
++import com.mojang.blaze3d.systems.RenderPass;
++import com.mojang.blaze3d.pipeline.RenderPipeline;
++import com.mojang.blaze3d.textures.GpuTextureView;
+ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+ import net.minecraft.resources.Identifier;
+ 
+ public interface TextureBridge {
+-	TextureBridge INSTANCE = load();
+-
+-	private static TextureBridge load() {
+-		if (!Version.is264()) return new Texture263();
+-		try {
+-			// Keep the 26.4-only classes out of verification on older clients.
+-			return (TextureBridge) Class.forName("com.orrecipebookfix.finish.Texture264").getConstructor().newInstance();
+-		} catch (ReflectiveOperationException e) {
+-			throw new IllegalStateException("Missing Minecraft 26.4 adapter", e);
+-		}
+-	}
++	TextureBridge INSTANCE = new Texture263();
+ 
+ 	GpuTextureView registerAtlas(Identifier id, int width, int height);
+ 	GpuTextureView source(Identifier atlas);
+ 	TextureAtlasSprite sprite(Identifier id);
+-	CompiledRenderPipeline compile(boolean library);
++	RenderPipeline compile(boolean library);
+ 	RenderPass begin(CommandEncoder encoder, GpuTextureView target);
+ 	NativeImage skin(Identifier id);
+ 	void registerSkin(Identifier id, NativeImage out);
+diff --git a/horse/PegasusTack.java b/horse/PegasusTack.java
+--- a/horse/PegasusTack.java
++++ b/horse/PegasusTack.java
+@@ -1,12 +1,12 @@
+ package com.orrecipebookfix.horse;
+ 
++import java.util.List;
+ import com.orrecipebookfix.OriginServer;
+ import com.orrecipebookfix.mixin.finish.FinishLayerAccessor;
+ import com.orrecipebookfix.mixin.finish.FinishStateAccessor;
+ import java.util.ArrayList;
+ import net.minecraft.client.renderer.entity.state.ItemDisplayEntityRenderState;
+ import net.minecraft.client.resources.model.geometry.BakedQuad;
+-import net.minecraft.client.resources.model.geometry.ItemQuads;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.world.entity.Display;
+ import net.minecraft.world.entity.Display.ItemDisplay;
+@@ -24,7 +24,7 @@
+ 	// pack's saddle geometry give (8,14,15) in body coordinates. Leave 0.25 px clearance.
+ 	private static final Matrix4f SADDLE = new Matrix4f().translation(8/16f, 14/16f, 15/16f)
+ 		.scale(12.5f / 11, 1.25f, 1.25f).translate(-8/16f, -11.5f/16, -3.5f/16);
+-	private record Bridle(ItemQuads source, ItemQuads fitted) {}
++	private record Bridle(List<BakedQuad> source, List<BakedQuad> fitted) {}
+ 	private static volatile Bridle cached;
+ 
+ 	static void clear() {
+@@ -53,8 +53,8 @@
+ 		var layer = ((FinishStateAccessor) state.item).orfix$layers()[0];
+ 		var access = (FinishLayerAccessor) layer;
+ 		var quads = access.orfix$quads();
+-		if (access.orfix$specialRenderer() != null || quads == null || quads.all().isEmpty()) return;
+-		var sprite = quads.all().getFirst().materialInfo().sprite().contents().name();
++		if (access.orfix$specialRenderer() != null || quads == null || quads.isEmpty()) return;
++		var sprite = quads.getFirst().materialInfo().sprite().contents().name();
+ 		if (!LEATHER.equals(sprite)) return;
+ 		Rig rig = findRig(gear, gear.getId() + bodyOffset);
+ 		if (rig == null) return;
+@@ -70,10 +70,11 @@
+ 		} else if (part.equals("bridle")) {
+ 			// Baked quads are shared with ordinary horses. Never edit their vertices in place.
+ 			var match = cached;
+-			if (match == null || match.source() != quads) {
+-				cached = match = new Bridle(quads, fitBridle(quads));
++			if (match == null || !match.source().equals(quads)) {
++				cached = match = new Bridle(List.copyOf(quads), fitBridle(quads));
+ 			}
+-			layer.setQuads(match.fitted());
++			quads.clear();
++			quads.addAll(match.fitted());
+ 		} else {
+ 			Matrix4f reins = reinsTransform(rig, partial, progress);
+ 			if (reins == null) return;
+@@ -140,13 +141,13 @@
+ 			d.renderState().billboardConstraints() == Display.BillboardConstraints.FIXED;
+ 	}
+ 
+-	static ItemQuads fitBridle(ItemQuads source) {
+-		var copy = new ArrayList<BakedQuad>(source.all().size());
+-		for (var q : source.all()) {
++	static List<BakedQuad> fitBridle(List<BakedQuad> source) {
++		var copy = new ArrayList<BakedQuad>(source.size());
++		for (var q : source) {
+ 			copy.add(new BakedQuad(bridle(q.position0()), bridle(q.position1()), bridle(q.position2()), bridle(q.position3()),
+ 				q.packedUV0(), q.packedUV1(), q.packedUV2(), q.packedUV3(), q.direction(), q.materialInfo()));
+ 		}
+-		return ItemQuads.split(copy);
++		return copy;
+ 	}
+ 
+ 	static Vector3f bridle(Vector3fc vertex) {
+diff --git a/mixin/SkinViewMixin.java b/mixin/SkinViewMixin.java
+--- a/mixin/SkinViewMixin.java
++++ b/mixin/SkinViewMixin.java
+@@ -1,6 +1,6 @@
+ package com.orrecipebookfix.mixin;
+ 
+-import com.mojang.renderpearl.api.textures.GpuTextureView;
++import com.mojang.blaze3d.textures.GpuTextureView;
+ import com.orrecipebookfix.SkinView;
+ import net.minecraft.client.renderer.PlayerSkinRenderCache.RenderInfo;
+ import org.spongepowered.asm.mixin.Mixin;
+diff --git a/mixin/SpinAccessor.java b/mixin/SpinAccessor.java
+new file mode 100644
+--- /dev/null
++++ b/mixin/SpinAccessor.java
+@@ -0,0 +1,11 @@
++package com.orrecipebookfix.mixin;
++
++import net.minecraft.client.renderer.GameRenderer;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Accessor;
++
++@Mixin(GameRenderer.class)
++public interface SpinAccessor {
++	@Accessor("spinningEffectTime") float orfix$time();
++	@Accessor("spinningEffectSpeed") float orfix$speed();
++}
+diff --git a/mixin/finish/FinishLayerAccessor.java b/mixin/finish/FinishLayerAccessor.java
+--- a/mixin/finish/FinishLayerAccessor.java
++++ b/mixin/finish/FinishLayerAccessor.java
+@@ -1,10 +1,11 @@
+ package com.orrecipebookfix.mixin.finish;
+ 
++import net.minecraft.client.resources.model.geometry.BakedQuad;
++import java.util.List;
+ import com.mojang.blaze3d.vertex.PoseStack;
+ import it.unimi.dsi.fastutil.ints.IntList;
+ import net.minecraft.client.renderer.item.ItemStackRenderState;
+ import net.minecraft.client.renderer.special.SpecialModelRenderer;
+-import net.minecraft.client.resources.model.geometry.ItemQuads;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.gen.Accessor;
+ import org.spongepowered.asm.mixin.gen.Invoker;
+@@ -12,7 +13,7 @@
+ @Mixin(ItemStackRenderState.LayerRenderState.class)
+ public interface FinishLayerAccessor {
+ 	@Accessor("itemTransform") net.minecraft.client.resources.model.cuboid.ItemTransform orfix$itemTransform();
+-	@Accessor("quads") ItemQuads orfix$quads();
++	@Accessor("quads") List<BakedQuad> orfix$quads();
+ 	@Accessor("specialRenderer") SpecialModelRenderer<?> orfix$specialRenderer();
+ 	@Accessor("foilType") ItemStackRenderState.FoilType orfix$foilType();
+ 	// The public tintLayers() creates a list even for untinted models.
+diff --git a/render/BackSwagLayer.java b/render/BackSwagLayer.java
+--- a/render/BackSwagLayer.java
++++ b/render/BackSwagLayer.java
+@@ -75,15 +75,15 @@
+ 			if (balloon != null) {
+ 				var center = backItem.getModelBoundingBox().getCenter();
+ 				float scale = balloon.scale();
+-				poseStack.rotateDegrees(Axis.YP, 180 - state.bodyRot);
++				poseStack.mulPose(Axis.YP.rotationDegrees(180 - state.bodyRot));
+ 				poseStack.translate(balloon.x(), 1.5 - balloon.y(), 0);
+ 				poseStack.scale(scale, -scale, -scale);
+-				poseStack.rotateDegrees(Axis.YP, balloon.yaw());
+-				poseStack.rotateDegrees(Axis.XP, balloon.pitch());
++				poseStack.mulPose(Axis.YP.rotationDegrees(balloon.yaw()));
++				poseStack.mulPose(Axis.XP.rotationDegrees(balloon.pitch()));
+ 				poseStack.translate(-center.x, -center.y, -center.z);
+ 			} else {
+ 				poseStack.translate(0.0D, -2.075D, 0.0D);
+-				poseStack.rotateDegrees(Axis.YP, 180.0F);
++				poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+ 				poseStack.scale(0.625F, -0.625F, -0.625F);
+ 			}
+ 			backItem.submit(poseStack, collector, packedLight, OverlayTexture.NO_OVERLAY, state.outlineColor);
+diff --git a/statue/StatueRenderer.java b/statue/StatueRenderer.java
+--- a/statue/StatueRenderer.java
++++ b/statue/StatueRenderer.java
+@@ -66,13 +66,13 @@
+ 			: ((FinishLayerAccessor) item.orfix$layers()[0]).orfix$itemTransform();
+ 		pose.pushPose();
+ 		try {
+-			pose.rotate(Axis.YP.rotation((float) Math.PI));
++			pose.mulPose(Axis.YP.rotation((float) Math.PI));
+ 			new ItemTransform(transform.rotation(), transform.translation(), new Vector3f(0.9375F))
+ 				.apply(item.orfix$displayContext().leftHand(), pose.last());
+ 			pose.translate(0.5, 0.0, 0.5);
+ 			pose.scale(-1, -1, 1);
+ 			collector.submitModel(model, Unit.INSTANCE, pose, model.renderType(texture), light,
+-				OverlayTexture.NO_OVERLAY, state.outlineColor);
++				OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+ 			return true;
+ 		} finally {
+ 			pose.popPose();
+diff --git a/compat/projection/ProjectionPlacement.java b/compat/projection/ProjectionPlacement.java
+--- a/compat/projection/ProjectionPlacement.java
++++ b/compat/projection/ProjectionPlacement.java
+@@ -18,7 +18,6 @@
+ import net.minecraft.world.entity.player.Inventory;
+ import net.minecraft.world.item.Item;
+ import net.minecraft.world.item.ItemStack;
+-import net.minecraft.world.item.component.SwingAnimation;
+ import net.minecraft.world.item.context.BlockPlaceContext;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.state.BlockState;
+@@ -318,7 +317,7 @@
+ 				pending.click=(long)BP.CLICK.invoke(null,mc.level);
+ 				lastUse.put(carrier,new Use(id,tick,pending.click));
+ 			} else LT.CACHE.invoke(null,pos.immutable());
+-			player.swing(InteractionHand.MAIN_HAND,SwingAnimation.DEFAULT,true);
++			player.swing(InteractionHand.MAIN_HAND);
+ 			hostErrors.success(bp);
+ 			return Result.PLACED;
+ 		} catch (ReflectiveOperationException | LinkageError ex) {

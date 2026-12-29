@@ -1,0 +1,13 @@
+{
+  "config.jade.plugin_or_recipebook_fix.custom_block_name": "起源方块名称与图标",
+  "config.jade.plugin_or_recipebook_fix.custom_entity_name": "起源生物与家具名称",
+  "or_recipebook_fix.litematica.axis.x": "朝向  东西（X 轴）",
+  "or_recipebook_fix.litematica.axis.y": "朝向  竖直（Y 轴）",
+  "or_recipebook_fix.litematica.axis.z": "朝向  南北（Z 轴）",
+  "or_recipebook_fix.litematica.facing.up": "朝向  上",
+  "or_recipebook_fix.litematica.facing.down": "朝向  下",
+  "or_recipebook_fix.litematica.facing.east": "朝向  东",
+  "or_recipebook_fix.litematica.facing.west": "朝向  西",
+  "or_recipebook_fix.litematica.facing.north": "朝向  北",
+  "or_recipebook_fix.litematica.facing.south": "朝向  南"
+}

@@ -8,7 +8,38 @@ plugins {
 base { archivesName = 'OR-Fixes' }
 layout.buildDirectory = file('build/loom')
 
+// Compile against the public Jade/REI APIs. Do not bundle either mod.
+def apis = new groovy.json.JsonSlurper().parse(file('tools/api.json'))
+def apiCache = new File(gradle.gradleUserHomeDir, 'caches/or-fixes/api')
+def apiJars = apis.values().collect { new File(apiCache, it.sha256 + '.jar') }
+def offlineApi = gradle.startParameter.offline
+def prepareApis = tasks.register('prepareOptionalApis') {
+    inputs.file('tools/api.json')
+    doLast {
+        apiCache.mkdirs()
+        apis.each { name, entry ->
+            def destination = new File(apiCache, entry.sha256 + '.jar')
+            def validate = { file ->
+                if (MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString() != entry.sha256)
+                    throw new GradleException("Unexpected checksum for $name")
+            }
+            if (!destination.isFile()) {
+                if (offlineApi) throw new GradleException("Run build online once to cache $name")
+                def tmp = File.createTempFile('api', '.tmp', apiCache)
+                try {
+                    new URI(entry.url).toURL().withInputStream { stream -> tmp.withOutputStream { it << stream } }
+                    validate(tmp)
+                    Files.move(tmp.toPath(), destination.toPath())
+                } finally { tmp.delete() }
+            }
+            validate(destination)
+        }
+    }
+}
+tasks.named('compileJava') { dependsOn prepareApis }
+
 dependencies {
+    compileOnly files(apiJars)
     minecraft 'com.mojang:minecraft:26.3'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     compileOnly 'io.github.llamalad7:mixinextras-fabric:0.5.5'
@@ -33,7 +64,7 @@ processResources {
 }
 jar {
     from('LICENSE')
-    archiveFileName = "OR-Fixes-${project.version}-fabric-26.3-26.4.jar"
+    archiveFileName = "OR-Fixes-${project.version}-fabric-26.1.2-26.2-26.3-26.4.jar"
 }
 
 // These self-tests have main methods and run on the packaged mod.
@@ -51,46 +82,70 @@ def playerBundle = tasks.register('playerBundle', Zip) {
     dependsOn tasks.named('check')
     from tasks.named('jar')
     from 'README.md', 'LICENSE'
-    archiveFileName = "OR-Fixes-${project.version}-fabric-26.3-26.4.zip"
+    archiveFileName = "OR-Fixes-${project.version}-fabric-26.1.2-26.2-26.3-26.4.zip"
     destinationDirectory = layout.buildDirectory.dir('distributions')
 }
 tasks.named('build') { dependsOn playerBundle }
 
-// 26.4 moved render pipelines and replaced AbstractTexture. Compile its small
-// adapter against the official client without shipping either game JAR.
-def clientHash = '4c2bf9e253762186ec9d85a4583ace96caa2a82e'
-def client264 = new File(gradle.gradleUserHomeDir, 'caches/fabric-loom/26.4/minecraft-client.jar')
-def offline = gradle.startParameter.offline
-if (!client264.isFile()) {
-    client264 = new File(gradle.gradleUserHomeDir, "caches/or-fixes/26.4/${clientHash}.jar")
-}
-def prepare264 = tasks.register('prepareClient264') {
-    inputs.property 'sha1', clientHash
-    doLast {
-        def verify = { file ->
-            def sum = MessageDigest.getInstance('SHA-1').digest(file.bytes).encodeHex().toString()
-            if (sum != clientHash) throw new GradleException('Unexpected Minecraft 26.4 client checksum')
+// Build isolated game adapters against the corresponding official client.
+// Only our compiled classes go in the universal JAR.
+def targets = [
+    '261': ['26.1.2', '4e618f09a0c649dde3fdf829df443ce0b8831e65'],
+    '262': ['26.2', '2dc72797acbc1b63fc16a11c4ac393605f453754'],
+    '264': ['26.4', '4c2bf9e253762186ec9d85a4583ace96caa2a82e']
+]
+targets.each { suffix, target ->
+    def (game, clientHash) = target
+    def clientJar = new File(gradle.gradleUserHomeDir, "caches/fabric-loom/${game}/minecraft-client.jar")
+    def offline = gradle.startParameter.offline
+    if (!clientJar.isFile()) {
+        clientJar = new File(gradle.gradleUserHomeDir, "caches/or-fixes/${game}/${clientHash}.jar")
+    }
+    def prepare = tasks.register("prepareClient${suffix}") {
+        inputs.property 'sha1', clientHash
+        doLast {
+            def verify = { file ->
+                def sum = MessageDigest.getInstance('SHA-1').digest(file.bytes).encodeHex().toString()
+                if (sum != clientHash) throw new GradleException("Unexpected Minecraft ${game} client checksum")
+            }
+            if (!clientJar.isFile()) {
+                if (offline) throw new GradleException("Run build online once to cache the Minecraft ${game} client")
+                clientJar.parentFile.mkdirs()
+                def tmp = File.createTempFile('client', '.tmp', clientJar.parentFile)
+                try {
+                    new URI("https://piston-data.mojang.com/v1/objects/${clientHash}/client.jar").toURL().withInputStream { stream ->
+                        tmp.withOutputStream { it << stream }
+                    }
+                    verify(tmp)
+                    Files.move(tmp.toPath(), clientJar.toPath())
+                } finally { tmp.delete() }
+            }
+            verify(clientJar)
         }
-        if (!client264.isFile()) {
-            if (offline) throw new GradleException('Run build online once to cache the Minecraft 26.4 client')
-            client264.parentFile.mkdirs()
-            def tmp = File.createTempFile('client', '.tmp', client264.parentFile)
-            try {
-                new URI("https://piston-data.mojang.com/v1/objects/${clientHash}/client.jar").toURL().withInputStream { stream ->
-                    tmp.withOutputStream { it << stream }
-                }
-                verify(tmp)
-                Files.move(tmp.toPath(), client264.toPath())
-            } finally { tmp.delete() }
+    }
+
+    def sources = file('src/mc264/java')
+    def generate = null
+    if (suffix != '264') {
+        sources = layout.buildDirectory.dir("generated/mc${suffix}").get().asFile
+        generate = tasks.register("generateAdapter${suffix}", Exec) {
+            inputs.files(fileTree("src/main/java"), fileTree("src/compat"), file("tools/LegacySources.java"))
+            outputs.dir(sources)
+            def javaTool = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+            commandLine javaTool.get().executablePath.asFile, "tools/LegacySources.java", "mc${suffix}", sources
+            doFirst { delete sources }
         }
-        verify(client264)
+    }
+    def compile = tasks.register("compileAdapter${suffix}", JavaCompile) {
+        dependsOn prepare, tasks.named('compileJava')
+        if (generate != null) dependsOn generate
+        source fileTree(sources)
+        classpath = files(clientJar, sourceSets.main.output.classesDirs, configurations.compileClasspath)
+        destinationDirectory = layout.buildDirectory.dir("classes/java/mc${suffix}")
+    }
+    tasks.named('jar') { from compile.flatMap { it.destinationDirectory } }
+    tasks.named('sourcesJar') {
+        if (generate != null) dependsOn generate
+        from sources
     }
 }
-def compile264 = tasks.register('compileAdapter264', JavaCompile) {
-    dependsOn prepare264, tasks.named('compileJava')
-    source fileTree('src/mc264/java')
-    classpath = files(client264, sourceSets.main.output.classesDirs, configurations.compileClasspath)
-    destinationDirectory = layout.buildDirectory.dir('classes/java/mc264')
-}
-tasks.named('jar') { from compile264 }
-tasks.named('sourcesJar') { from 'src/mc264/java' }
