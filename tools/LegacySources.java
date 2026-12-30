@@ -41,7 +41,7 @@ public final class LegacySources {
                     String name = file.getFileName().toString();
                     // One entry point and mixin selector for the whole JAR.
                     if (name.equals("OrRecipeBookFixClient.java") || name.equals("RecipeBookFixMixinPlugin.java")
-                            || name.equals("JadeEntrypoint.java") || name.equals("RecipeSlotTagMixin.java")) continue;
+                            || name.equals("ReiEntrypoint.java") || name.equals("JadeEntrypoint.java") || name.equals("RecipeSlotTagMixin.java")) continue;
                     var dest = output.resolve(stage.relativize(file));
                     Files.createDirectories(dest.getParent());
                     Files.writeString(dest, Files.readString(file)

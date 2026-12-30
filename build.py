@@ -148,7 +148,8 @@ def run_tests(cp_entries, jar_path):
     for main_class in ("com.orrecipebookfix.RecipeBookSelfTest",
                        "com.orrecipebookfix.IdentitySelfTest",
                        "com.orrecipebookfix.finish.FinishSelfTest",
-                       "com.orrecipebookfix.horse.HorseSelfTest"):
+                       "com.orrecipebookfix.horse.HorseSelfTest",
+                       "com.orrecipebookfix.crafting.CatalogSelfTest"):
         print("--- %s" % main_class)
         result = subprocess.run([JAVA, "-Dstdout.encoding=utf-8", "-Dstderr.encoding=utf-8",
                                  "-cp", run_cp, main_class],
@@ -176,7 +177,7 @@ def main():
         raise SystemExit("src/main/java 下没有源码")
 
     cp_entries = classpath()
-    for api in json.loads(Path(ROOT, "tools", "api.json").read_bytes()).values():
+    for api in [*json.loads(Path(ROOT, "tools", "api.json").read_bytes()).values(), {"sha256": "2527eb04394e7a13fa5b8884baa9319f60b07ad6229d759f9451563cd113c059"}]:
         api_file = Path(GRADLE_CACHE).parent.parent / "or-fixes" / "api" / (api["sha256"] + ".jar")
         if not api_file.is_file() or hashlib.sha256(api_file.read_bytes()).hexdigest() != api["sha256"]:
             raise SystemExit("Run gradlew build once to cache the optional APIs")

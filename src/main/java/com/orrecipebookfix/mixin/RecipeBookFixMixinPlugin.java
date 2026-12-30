@@ -77,7 +77,8 @@ public final class RecipeBookFixMixinPlugin implements IMixinConfigPlugin {
 		}
 		var loader = FabricLoader.getInstance();
 		if (loader.isModLoaded("jade")) names.addAll(List.of("JadeEntityVisibilityMixin", "DisplayContextAccessor", "IconCatalogMixin"));
-		if (loader.isModLoaded("roughlyenoughitems")) names.add("ReiItemIdentityMixin");
+		if (loader.isModLoaded("roughlyenoughitems")) names.addAll(List.of(
+			"ReiItemIdentityMixin", "ReiClientMixin", "ReiResourcesMixin", "ReiKeyMixin", "ReiMouseMixin", "ReiScreenMixin"));
 		if (loader.isModLoaded("jade") || loader.isModLoaded("litematica") || loader.isModLoaded("buildprint"))
 			names.add("MaterialReloadMixin");
 		// Projection support uses the tested host API families only.

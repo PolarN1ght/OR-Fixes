@@ -12,6 +12,10 @@ layout.buildDirectory = file('build/loom')
 def apis = new groovy.json.JsonSlurper().parse(file('tools/api.json'))
 def apiCache = new File(gradle.gradleUserHomeDir, 'caches/or-fixes/api')
 def apiJars = apis.values().collect { new File(apiCache, it.sha256 + '.jar') }
+// Basic Math ships inside Cloth Config. Keep both compile-only.
+def mathHash = "2527eb04394e7a13fa5b8884baa9319f60b07ad6229d759f9451563cd113c059"
+def mathJar = new File(apiCache, mathHash + '.jar')
+apiJars.add(mathJar)
 def offlineApi = gradle.startParameter.offline
 def prepareApis = tasks.register('prepareOptionalApis') {
     inputs.file('tools/api.json')
@@ -33,6 +37,14 @@ def prepareApis = tasks.register('prepareOptionalApis') {
                 } finally { tmp.delete() }
             }
             validate(destination)
+            if (name == 'cloth') {
+                new java.util.zip.ZipFile(destination).withCloseable { zip ->
+                    def bytes = zip.getInputStream(zip.getEntry("META-INF/jars/basic-math-0.6.1.jar")).bytes
+                    if (MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString() != mathHash)
+                        throw new GradleException("Unexpected Basic Math checksum")
+                    if (!mathJar.isFile() || !Arrays.equals(mathJar.bytes, bytes)) mathJar.bytes = bytes
+                }
+            }
         }
     }
 }
@@ -69,7 +81,7 @@ jar {
 
 // These self-tests have main methods and run on the packaged mod.
 tasks.named('test') { enabled = false }
-['RecipeBookSelfTest', 'IdentitySelfTest', 'finish.FinishSelfTest', 'horse.HorseSelfTest'].each { testName ->
+['RecipeBookSelfTest', 'IdentitySelfTest', 'finish.FinishSelfTest', 'horse.HorseSelfTest', 'crafting.CatalogSelfTest'].each { testName ->
     def runCheck = tasks.register(testName.tokenize('.').last().uncapitalize(), JavaExec) {
         dependsOn tasks.named('jar'), tasks.named('testClasses')
         classpath = files(sourceSets.test.output, tasks.named('jar'), configurations.compileClasspath)

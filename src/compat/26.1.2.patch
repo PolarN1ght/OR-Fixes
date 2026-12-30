@@ -214,3 +214,63 @@ diff --git a/compat/projection/ProjectionPlacement.java b/compat/projection/Proj
  				!ProjectionMaterials.mapped(desired)) return Result.NO_SPOT;
  		LocalPlayer player=mc.player;
  		if (player.isSpectator() || player.containerMenu!=player.inventoryMenu || player.inventoryMenu==null ||
+diff --git a/crafting/RecipeLookup.java b/crafting/RecipeLookup.java
+--- a/crafting/RecipeLookup.java
++++ b/crafting/RecipeLookup.java
+@@ -112,7 +112,7 @@
+ 		if (pending == null || event == null) return false;
+ 		Minecraft mc = Minecraft.getInstance();
+ 		if (mc == null || mc.gui == null || mc.getWindow() == null || window != mc.getWindow().handle()) return false;
+-		var screen = mc.gui.screen();
++		var screen = mc.screen;
+ 		if (pending != null && (event.isEscape() || mc.options.keyInventory.matches(event))) {
+ 			stop("已取消查询");
+ 			return false;
+@@ -128,7 +128,7 @@
+ 		Identity id = RecipeCatalog.identity(stack);
+ 		if (!id.id().startsWith("originrealms:")) return;
+ 		mc.setScreenAndShow(previous);
+-		if (mc.gui.screen() == previous && previous.getMenu() == mc.player.containerMenu)
++		if (mc.screen == previous && previous.getMenu() == mc.player.containerMenu)
+ 			send(mc, previous, stack, id, uses ? Action.USES : Action.RECIPE);
+ 	}
+ 
+@@ -152,7 +152,7 @@
+ 	private static void tick(Minecraft mc, Request request) {
+ 		if (!enabled(mc)) { reset(); return; }
+ 		if (System.nanoTime() > request.deadline) { stop("服务器没有返回对应页面，查询已停止"); return; }
+-		Screen now = mc.gui.screen();
++		Screen now = mc.screen;
+ 		if (now == request.source || now == null) return;
+ 		if (!(now instanceof AbstractContainerScreen<?> screen) || !(screen.getMenu() instanceof ChestMenu menu)
+ 				|| menu.getRowCount() != 6 || menu != mc.player.containerMenu) {
+@@ -202,7 +202,7 @@
+ 	}
+ 
+ 	private static void click(Minecraft mc, AbstractContainerScreen<?> screen, int index, int button) {
+-		if (pending == null || mc.gui.screen() != screen || !(screen.getMenu() instanceof ChestMenu menu)
++		if (pending == null || mc.screen != screen || !(screen.getMenu() instanceof ChestMenu menu)
+ 				|| menu != mc.player.containerMenu || menu.getRowCount() != 6 || !menu.getCarried().isEmpty()
+ 				|| mc.mouseHandler.isLeftPressed() || mc.mouseHandler.isRightPressed()) {
+ 			stop("菜单已变动，查询已停止");
+@@ -242,7 +242,7 @@
+ 
+ 	public static boolean mousePress(Minecraft mc) {
+ 		if (pending == null || mc.gui == null) return false;
+-		if (mc.gui.screen() instanceof AbstractContainerScreen<?> screen && hidden(screen)) return true;
++		if (mc.screen instanceof AbstractContainerScreen<?> screen && hidden(screen)) return true;
+ 		stop("已取消查询");
+ 		return false;
+ 	}
+diff --git a/rei/OriginReiPlugin.java b/rei/OriginReiPlugin.java
+--- a/rei/OriginReiPlugin.java
++++ b/rei/OriginReiPlugin.java
+@@ -105,7 +105,7 @@
+ 				for (int i = 0; i < inventory.getContainerSize(); i++)
+ 					changed |= BrowserItems.collectOwned(observed, inventory.getItem(i));
+ 			}
+-			if (mc.gui.screen() instanceof AbstractContainerScreen<?> screen
++			if (mc.screen instanceof AbstractContainerScreen<?> screen
+ 					&& screen.getMenu() instanceof ChestMenu menu && menu == mc.player.containerMenu) {
+ 				if (menu != lastMenu || menu.getStateId() != menuState) {
+ 					lastMenu = menu;

@@ -30,7 +30,7 @@ public final class ItemsCompat {
 		return "originrealms:wrapped_gift".equals(id) ? id + "/" + stack.get(DataComponents.CUSTOM_MODEL_DATA) : id;
 	}
 
-	static String key(ItemStack stack) {
+	public static String key(ItemStack stack) {
 		String id = polymerId(stack);
 		if (id != null && id.startsWith("originrealms:") && Identifier.tryParse(id) != null) return id;
 		var model = stack.get(DataComponents.CUSTOM_MODEL_DATA);

@@ -2,16 +2,16 @@
 
 **Minecraft Java 26.1.2 / 26.2 / 26.3 / 26.4 · Fabric Loader 0.20.1+ · Java 25 · Client · MIT**
 
-[下载 1.4.0 / Download JAR](https://github.com/PolarN1ght/OR-Fixes/releases/download/v1.4.0/OR-Fixes-1.4.0-fabric-26.1.2-26.2-26.3-26.4.jar) · [发行页 / Releases](https://github.com/PolarN1ght/OR-Fixes/releases) · [English](#english) · [反馈 / Issues](https://github.com/PolarN1ght/OR-Fixes/issues)
+[下载 1.4.1 / Download JAR](https://github.com/PolarN1ght/OR-Fixes/releases/download/v1.4.1/OR-Fixes-1.4.1-fabric-26.1.2-26.2-26.3-26.4.jar) · [发行页 / Releases](https://github.com/PolarN1ght/OR-Fixes/releases) · [English](#english) · [反馈 / Issues](https://github.com/PolarN1ght/OR-Fixes/issues)
 
 ## 中文
 
-从 [起源助手 OR+](https://github.com/PolarN1ght/ORQoL) 独立出来的 Origin Realms 客户端修复合集。**1.4.0** 用同一个 JAR 支持 Origins Enhanced（OE）1.12.3 对应的四个游戏版本，新增 Jade、REI、BuildPrint 和 Litematica 适配。
+从 [起源助手 OR+](https://github.com/PolarN1ght/ORQoL) 独立出来的 Origin Realms 客户端修复合集。**1.4.1** 用同一个 JAR 支持 Origins Enhanced（OE）1.12.3 对应的四个游戏版本，补齐了 REI 起源图鉴、搜索与配方查询。详见[双语更新说明](docs/releases/1.4.1.md)。
 
 ### 安装和升级
 
 1. 关闭游戏。移出旧版 OR RecipeBookFix 或 OR Fixes。各版共用模组 ID `or_recipebook_fix`，只保留一个。已安装 OR+ 时合集会自动停用。
-2. 将 `OR-Fixes-1.4.0-fabric-26.1.2-26.2-26.3-26.4.jar` 放入当前实例的 `mods` 文件夹。仅安装在客户端。
+2. 将 `OR-Fixes-1.4.1-fabric-26.1.2-26.2-26.3-26.4.jar` 放入当前实例的 `mods` 文件夹。仅安装在客户端。
 3. **配方书、头像、物品残影和马具**无需光影，也无需另装 OR+ 或完整 Fabric API。**炫彩、宝箱、雕像和罐壁**还需要对应版本的 Iris、Sodium、Fabric 资源加载支持（通常由 Fabric API 提供）、已启用的光影包和 Origin Realms 服务器资源包。关闭光影或缺少相应资源时，沿用原有渲染。
 
 ### 修复范围
@@ -19,6 +19,8 @@
 | 修复 | 游戏里的变化 |
 | --- | --- |
 | Jade 识别 | 看向起源自定义方块、家具和生物时，显示对应的名称与可用图标。对已识别的矿石，Jade 可按实际矿石显示采集工具提示。 |
+| REI 起源图鉴 | 连入起源后按 54 个分组显示 3,295 项基础图鉴，包括同一 ID 的不同款式。按游戏语言切换中英文索引。服务器配方书和背包物品可补充新条目，切服时清理。 |
+| REI 配方与用途 | 补回同步时遗漏的配方。在配方或用途界面的「起源图鉴」中点击按钮查询服务器，按 Esc 取消。 |
 | REI 物品匹配 | 区分同样由纸张等物品表示的不同起源物品，减少查询配方或用途时混入无关结果。保留普通物品原有的比较规则。 |
 | BuildPrint | 材料表分开显示起源方块的名称、图标、数量和缺口。辅助放置时按方块身份从背包选材，按目标轴向选择放置面。启用随身取材时按相同规则识别材料。 |
 | Litematica | 材料表按起源方块统计库存。选取方块和轻松放置时匹配真实材料，随投影旋转修正原木等方块的轴向。不会把普通纸张或预览图标当成建材。 |
@@ -49,12 +51,12 @@
 
 ## English
 
-OR Fixes brings standalone Origin Realms client fixes from [OR+](https://github.com/PolarN1ght/ORQoL). **Version 1.4.0** covers all four game versions supported by Origins Enhanced (OE) 1.12.3 in one JAR. It adds integrations for Jade, REI, BuildPrint and Litematica.
+OR Fixes brings standalone Origin Realms client fixes from [OR+](https://github.com/PolarN1ght/ORQoL). **Version 1.4.1** covers all four game versions supported by Origins Enhanced (OE) 1.12.3 in one JAR. It restores the full Origin catalog, search text and recipe lookups in REI. See the [release notes](docs/releases/1.4.1.md).
 
 ### Install or upgrade
 
 1. Close Minecraft and remove previous OR RecipeBookFix or OR Fixes JARs. Keep one copy of `or_recipebook_fix`. The mod disables itself when OR+ is installed.
-2. Place `OR-Fixes-1.4.0-fabric-26.1.2-26.2-26.3-26.4.jar` in your client’s `mods` folder.
+2. Place `OR-Fixes-1.4.1-fabric-26.1.2-26.2-26.3-26.4.jar` in your client’s `mods` folder.
 3. **The recipe book, portraits, inventory fixes and tack** work without shaders, OR+ or the full Fabric API. **Finishes, crates, statues and glass containers** require compatible versions of Iris and Sodium, Fabric resource loading (usually via Fabric API), an active shader pack and the Origin Realms server resource pack. Without active shaders or the required resources, the renderer keeps its usual behavior.
 
 ### Fixes
@@ -62,7 +64,9 @@ OR Fixes brings standalone Origin Realms client fixes from [OR+](https://github.
 | Fix | What changes in game |
 | --- | --- |
 | Jade | Shows names and available icons for custom blocks, furniture and creatures. Recognized ores use the appropriate mining tool hint. |
-| REI | Distinguishes server items that share a base item such as paper, keeping unrelated recipes and uses out of results. Ordinary item comparisons stay unchanged. |
+| REI catalog | Browse 3,295 entries across 54 groups, including variants that share an ID. The search index follows your client language. The recipe book and inventory can add entries. Switching servers clears them. |
+| REI lookups | Restores missing recipe displays. In the recipes or uses view, open Origin Catalog and click the button to query the server. Press Esc to cancel. |
+| REI matching | Distinguishes server items that share a base item such as paper, keeping unrelated recipes and uses out of results. Ordinary item comparisons stay unchanged. |
 | BuildPrint | Separates custom materials by name, icon, count and shortage. Assisted placement selects matching inventory items and a suitable face for the target axis. Carried supply uses the same identity checks when enabled. |
 | Litematica | Counts custom materials separately. Pick block and Easy Place select matching stacks and respect axis changes when rotating a schematic. Plain paper and display icons do not count as building materials. |
 | Missing recipe tags | Rechecks late display and ingredient tags on the client to avoid disconnects. Incomplete recipes stay out of the craftable list. Other recipes, groups and flags are preserved. |

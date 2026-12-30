@@ -1,5 +1,28 @@
 # 验证记录 · Test notes
 
+## 1.4.1 · 2026-12-30 · [更新说明 / Release notes](releases/1.4.1.md)
+
+本版沿用下方 1.4.0 表格的四套模组版本。四版均启动隔离客户端，使用 OE 1.12.3、Iris、Sodium、起源资源包、Complementary Unbound r5.7.1 和 OpenGL。Gradle 与 Python 构建分别通过原有 6,113 项检查和新增的图鉴自测。
+
+| 每个版本的隔离验证 / Isolated checks per version | 26.1.2 | 26.2 | 26.3 | 26.4 |
+| --- | ---: | ---: | ---: | ---: |
+| REI 注册、重连、配方恢复、过滤与搜索 / REI registration, reconnect, recipe restoration, filtering and search | 77 | 77 | 77 | 77 |
+| 基础图鉴按序匹配 / Ordered base entries matched | 3,295 | 3,295 | 3,295 | 3,295 |
+| 中文及英文搜索文本差异 / Chinese and English search mismatches | 0 | 0 | 0 | 0 |
+| Jade 方块名称 / Jade block names | 11,419 | 11,419 | 11,419 | 11,419 |
+| Item Zoomer 试穿、捕捉网与拍卖行 / Try-on, nets and auction previews | 27 + 36 | 27 + 36 | 27 + 36 | 27 + 36 |
+| BuildPrint 和 Litematica / Projection checks | 38 | 38 | 38 | 38 |
+
+- **对照方法。** 从 26.3 的 OR+ 10.5.0 隔离回放取得 REI 过滤后顺序与两种语言的搜索缓存。基准回放仅跳过与图鉴无关的社交界面注入。四版 OR Fixes 逐项比较 3,173 个 ID、122 个额外款式及两份各 3,295 项的搜索文本。保留 10 款包装礼物和 25 种三级附魔书。炫彩代币按 OR+ 规则不单列。
+- **联动。** 使用真实模组和模拟的玩家、菜单与悬停输入，检查 658 种装扮（含 64 个气球）的预览渲染状态、原物品保留和缺模型回退。另在 26.4 用 JEI 32.5.0.18 替换 REI，通过相同的两组预览检查。Jade 复核了方块、家具、生物和图标数据。
+- **实服范围。** 26.3 候选版打开个人背包后，在 REI 过滤后的列表中按物品及组件匹配到 3,295/3,295 个基础条目。收到 825 条自定义配方，跳过 0 条。其后修正的名称和提示使用最终 JAR 在四版隔离客户端复验。其余三版没有登录实服。以上不代表每个模型都在实服逐像素比对过。
+
+All four isolated clients used the mod versions in the 1.4.0 matrix below with OE 1.12.3, Iris, Sodium, the Origin resource pack, Complementary Unbound r5.7.1 and OpenGL. Gradle and Python builds passed the previous 6,113 checks and the new catalog self-test.
+
+- **Reference.** A 26.3 OR+ 10.5.0 replay supplied the filtered REI order and tooltip search cache for each language. The reference harness excluded an unrelated social screen mixin. Each OR Fixes client matched 3,173 IDs plus 122 additional variants, including 10 wrapped gifts and 25 level-three books. Finish tokens follow the same exclusion as OR+.
+- **Integrations.** Real mod code with simulated players, menus and hover input covered preview render states for 658 outfits including 64 balloons, preservation of original stacks and missing-model fallbacks. Both preview suites also passed with JEI 32.5.0.18 replacing REI on 26.4. Jade block, furniture, entity and icon data were checked against OR+.
+- **Live scope.** With the inventory open on Origin Realms, a 26.3 candidate matched all 3,295 base items and their components in the filtered REI list. It received 825 custom recipes and skipped none. The final name and tooltip corrections were verified with the release JAR in isolation on all four clients. Only 26.3 joined the live server. These checks do not establish pixel-level equality for every model.
+
 ## 1.4.0 · 2026-12-30 · [更新说明 / Release notes](releases/1.4.0.md)
 
 四个客户端均用同一个 JAR 和对应的 [Origins Enhanced 1.12.3](https://modrinth.com/mod/origin-enhanced/versions) 做了本地联测。下表中的游戏版本链接指向 OE 的实际测试文件，已核对 SHA-512。下方 1.3.0 的同装范围仅描述当时的结果。

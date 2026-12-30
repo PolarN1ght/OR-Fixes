@@ -3,13 +3,14 @@
 	"id": "or_recipebook_fix",
 	"version": "${version}",
 	"name": "OR 修复合集 | OR Fixes",
-	"description": "修正配方书误判、头像空白、单格拖放与连续拿放的物品残影和冰霜天马马具错位。补救配方标签缺失导致的断线，支持 Item Zoomer 捕捉网与装扮预览。开启 Iris 光影时恢复炫彩、宝箱、雕像和三款罐壁的显示。\nFixes recipe book checks, blank player heads, ghost items during drags and rapid pickups and Frozen Pegasus tack. Handles missing recipe tags and adds capture net and cosmetic previews to Item Zoomer. Restores finishes, crate textures, statues and three types of glass containers with Iris shaders.",
+	"description": "修正配方书误判、头像空白、单格拖放与连续拿放的物品残影和冰霜天马马具错位。补救配方标签缺失导致的断线，支持 REI 起源图鉴、Jade 提示、投影取材与放置、Item Zoomer 捕捉网与装扮预览。开启 Iris 光影时恢复炫彩、宝箱、雕像和三款罐壁的显示。\nFixes recipe book checks, blank player heads, ghost items during drags and rapid pickups and Frozen Pegasus tack. Handles missing recipe tags and adds capture net and cosmetic previews to Item Zoomer. Includes the Origin REI catalog, Jade tooltips and schematic placement support. Restores finishes, crate textures, statues and three types of glass containers with Iris shaders.",
 	"authors": [
 		"OR+ 制作组"
 	],
 	"license": "MIT",
 	"environment": "client",
 	"entrypoints": {
+		"rei_client": ["com.orrecipebookfix.ReiEntrypoint"],
 		"jade": ["com.orrecipebookfix.JadeEntrypoint"],
 		"client": [
 			"com.orrecipebookfix.OrRecipeBookFixClient"
