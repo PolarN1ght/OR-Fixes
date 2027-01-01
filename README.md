@@ -2,16 +2,16 @@
 
 **Minecraft Java 26.1.2 / 26.2 / 26.3 / 26.4 · Fabric Loader 0.20.1+ · Java 25 · Client · MIT**
 
-[Download 1.4.1 / 下载 JAR](https://github.com/PolarN1ght/OR-Fixes/releases/download/v1.4.1/OR-Fixes-1.4.1-fabric-26.1.2-26.2-26.3-26.4.jar) · [Releases / 发行页](https://github.com/PolarN1ght/OR-Fixes/releases) · [中文](#中文) · [Issues / 反馈](https://github.com/PolarN1ght/OR-Fixes/issues)
+[Download 1.4.2 / 下载 JAR](https://github.com/PolarN1ght/OR-Fixes/releases/download/v1.4.2/OR-Fixes-1.4.2-fabric-26.1.2-26.2-26.3-26.4.jar) · [Releases / 发行页](https://github.com/PolarN1ght/OR-Fixes/releases) · [中文](#中文) · [Issues / 反馈](https://github.com/PolarN1ght/OR-Fixes/issues)
 
 ## English
 
-OR Fixes brings standalone Origin Realms client fixes from [OR+](https://github.com/PolarN1ght/ORQoL). **Version 1.4.1** covers all four game versions supported by Origins Enhanced (OE) 1.12.3 in one JAR. It restores the full Origin catalog, search text and recipe lookups in REI. See the [release notes](docs/releases/1.4.1.md).
+OR Fixes brings standalone Origin Realms client fixes from [OR+](https://github.com/PolarN1ght/ORQoL). **Version 1.4.2** covers all four game versions supported by Origins Enhanced (OE) 1.12.3 in one JAR. This update fixes wing colors and BSL compatibility and refreshes Jade and REI translations. See the [release notes](docs/releases/1.4.2.md).
 
 ### Install or upgrade
 
 1. Close Minecraft and remove previous OR RecipeBookFix or OR Fixes JARs. Keep one copy of `or_recipebook_fix`. The mod disables itself when OR+ is installed.
-2. Place `OR-Fixes-1.4.1-fabric-26.1.2-26.2-26.3-26.4.jar` in your client’s `mods` folder.
+2. Place `OR-Fixes-1.4.2-fabric-26.1.2-26.2-26.3-26.4.jar` in your client’s `mods` folder.
 3. **The recipe book, portraits, inventory fixes and tack** work without shaders, OR+ or the full Fabric API. **Finishes, crates, statues and glass containers** require compatible versions of Iris and Sodium, Fabric resource loading (usually via Fabric API), an active shader pack and the Origin Realms server resource pack. Without active shaders or the required resources, the renderer keeps its usual behavior.
 
 ### Fixes
@@ -31,7 +31,7 @@ OR Fixes brings standalone Origin Realms client fixes from [OR+](https://github.
 | Single-slot drags | Prevents a ghost item remaining on the cursor after a drop in the inventory, hotbar, single and double chests or shulker boxes. Preserves slot locks, multi-slot distribution and server corrections. Skips recognized custom menus. |
 | Frozen Pegasus | Aligns visible bridles, saddles and reins with the animated head and body, preserving dyes and finishes. Requires the server models. Ordinary horses and menu previews stay unchanged. |
 | Recipe book | Carrying plain paper or sticks no longer lights up every custom recipe built on that item. The craftable indicator and filter check the actual ingredients, quantities and alternatives shown in the recipe. The server still handles crafting. |
-| Item finishes | Fixes items turning solid magenta with shaders on. Supports the updated pack, limits retries and excludes near-white decorations. Restores animated surfaces. Chrome, crate, pearl, snow, soap and bubble now use the correct view for each visible instance, including transparent edges. |
+| Item finishes | Corrects blue wing textures with anisotropic filtering and a BSL entity shader compile error on AMD OpenGL. Fixes items turning solid magenta with shaders on. Supports the updated pack, limits retries and excludes near-white decorations. Restores animated surfaces. Chrome, crate, pearl, snow, soap and bubble now use the correct view for each visible instance, including transparent edges. |
 | Crate textures | Restores surface detail, angle-dependent shading and glowing layers on Origin Realms crates that use finish 11. Ordinary chests are unaffected. |
 | Player statues | Brings back missing or misplaced statues by positioning all six body parts correctly. Supports named and default skins, wide and slim arms, and 29 stone palettes read from the server pack. |
 | Glass containers | Makes the walls of the Cryotank, Brain Jar and Eye Jar translucent again so the contents and bubbles stay visible. Both the model ID and the texture must match. |
@@ -67,12 +67,12 @@ The complete standalone mod source, shader integration, build scripts and tests 
 
 ## 中文
 
-从 [起源助手 OR+](https://github.com/PolarN1ght/ORQoL) 独立出来的 Origin Realms 客户端修复合集。**1.4.1** 用同一个 JAR 支持 Origins Enhanced（OE）1.12.3 对应的四个游戏版本，补齐了 REI 起源图鉴、搜索与配方查询。详见[双语更新说明](docs/releases/1.4.1.md)。
+从 [起源助手 OR+](https://github.com/PolarN1ght/ORQoL) 独立出来的 Origin Realms 客户端修复合集。**1.4.2** 用同一个 JAR 支持 Origins Enhanced（OE）1.12.3 对应的四个游戏版本，修复翅膀偏色与 BSL 光影兼容问题，并同步 Jade 和 REI 译名。详见[双语更新说明](docs/releases/1.4.2.md)。
 
 ### 安装和升级
 
 1. 关闭游戏。移出旧版 OR RecipeBookFix 或 OR Fixes。各版共用模组 ID `or_recipebook_fix`，只保留一个。已安装 OR+ 时合集会自动停用。
-2. 将 `OR-Fixes-1.4.1-fabric-26.1.2-26.2-26.3-26.4.jar` 放入当前实例的 `mods` 文件夹。仅安装在客户端。
+2. 将 `OR-Fixes-1.4.2-fabric-26.1.2-26.2-26.3-26.4.jar` 放入当前实例的 `mods` 文件夹。仅安装在客户端。
 3. **配方书、头像、物品残影和马具**无需光影，也无需另装 OR+ 或完整 Fabric API。**炫彩、宝箱、雕像和罐壁**还需要对应版本的 Iris、Sodium、Fabric 资源加载支持（通常由 Fabric API 提供）、已启用的光影包和 Origin Realms 服务器资源包。关闭光影或缺少相应资源时，沿用原有渲染。
 
 ### 修复范围
@@ -92,7 +92,7 @@ The complete standalone mod source, shader integration, build scripts and tests 
 | 单格拖放 | 在背包主格、快捷栏、三行或六行箱子、潜影盒放下物品，避免光标留下同一物品的残影。保留多格分配、锁槽和服务端纠正，排除已识别的服务器菜单。 |
 | 冰霜天马 | 让可见的笼头、马鞍和缰绳跟随冰霜天马的头和身体，保留原色、炫彩和染色。识别依赖当前起源资源包，普通马和菜单预览保持原样。 |
 | 配方书 | 只带普通纸或木棍时，使用同一基础物品的自定义配方不再全部亮起。客户端按配方展示的物品身份、所需数量和可替代材料更新「可合成」标记和筛选。合成仍由服务器处理。 |
-| 炫彩 | 开光影后，带炫彩的物品不再整件变成洋红色。兼容新版服包并限制失败重试，避免把蛛网帘和悬挂秋叶误识别成炫彩。恢复动态纹理和透明边缘。同屏多件物品各自计算铬质反射、宝箱亮度、虹彩颜色、雪花位置、肥皂泡和气泡的高光与描边。 |
+| 炫彩 | 修复各向异性过滤下翅膀偏蓝，以及 AMD OpenGL 上 BSL 实体着色器编译失败的问题。 开光影后，带炫彩的物品不再整件变成洋红色。兼容新版服包并限制失败重试，避免把蛛网帘和悬挂秋叶误识别成炫彩。恢复动态纹理和透明边缘。同屏多件物品各自计算铬质反射、宝箱亮度、虹彩颜色、雪花位置、肥皂泡和气泡的高光与描边。 |
 | 宝箱材质 | 恢复 Origin Realms 宝箱的纹理细节、随视角变化的明暗和自发光层。只处理对应的 11 号效果，普通箱子保持原样。 |
 | 玩家雕像 | 修复开光影后雕像消失或错位的问题。按正确位置拼回六个身体部件，支持指定玩家皮肤、默认皮肤、宽臂和细臂，并从服务器资源包读取 29 组石材配色。 |
 | 透明罐壁 | 恢复冷冻罐、大脑罐、眼睛罐的半透明外壁，让内部物品和气泡可见。只在模型编号与贴图同时匹配时生效。 |

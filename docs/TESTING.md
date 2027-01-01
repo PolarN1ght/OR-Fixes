@@ -2,6 +2,10 @@
 
 [中文](#验证记录)
 
+## 1.4.2 · 2027-01-02 · [Release notes](releases/1.4.2.md)
+
+On 26.1.2, 26.2, 26.3 and 26.4 the same JAR passed isolated OE 1.12.3 tests with Iris and BSL v8.2.09p2 active. Checked shader transformations in unit tests and replayed REI with updated Chinese shop and artifact terminology. No live server session or separate AMD hardware test.
+
 ## 1.4.1 · 2026-12-30 · [Release notes](releases/1.4.1.md)
 
 All four isolated clients used the mod versions in the 1.4.0 matrix below with OE 1.12.3, Iris, Sodium, the Origin resource pack, Complementary Unbound r5.7.1 and OpenGL. Gradle and Python builds passed the previous 6,113 checks and the new catalog self-test.
@@ -108,6 +112,10 @@ python tests/finish-smoke/run.py withOE2 gl views ComplementaryUnbound_r5.7.1.zi
 ---
 
 # 验证记录
+
+## 1.4.2 · 2027-01-02 · [更新说明](releases/1.4.2.md)
+
+26.1.2、26.2、26.3、26.4 使用同一 JAR 与 OE 1.12.3 联测，四版均确认 Iris 已启用 BSL v8.2.09p2。单测覆盖着色器转换，REI 按饰品店、文物等定稿回放通过。未进实服，未另用 AMD 硬件验证。
 
 ## 1.4.1 · 2026-12-30 · [更新说明](releases/1.4.1.md)
 

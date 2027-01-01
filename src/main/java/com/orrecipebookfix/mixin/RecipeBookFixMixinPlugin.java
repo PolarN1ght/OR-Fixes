@@ -67,9 +67,10 @@ public final class RecipeBookFixMixinPlugin implements IMixinConfigPlugin {
 			"RecipeRequirementCodecMixin", "RecipeTagListenerMixin", "ZoomerPreviewMixin",
 			"ZoomerBrowserHoverMixin", "ZoomerAvatarMixin", "ZoomerLayerAccess", "ZoomerReloadMixin"));
 		if (legacy) {
-			if (iris) names.add("SpinAccessor");
+			if (iris) names.addAll(List.of("SpinAccessor", "finish.LegacyFinishIncludeMixin", "finish.LegacyBslEntityMixin"));
 		} else {
 			names.add("RecipeSlotTagMixin");
+			if (iris) names.addAll(List.of("finish.FinishAtlasPaddingMixin", "finish.IrisBslEntityMixin"));
 			if (com.orrecipebookfix.Version.is264()) {
 				names.addAll(List.of("Click264Mixin", "Draw264Mixin", "finish.DownloadSkinMixin",
 					"finish.AtlasReloadMixin"));
